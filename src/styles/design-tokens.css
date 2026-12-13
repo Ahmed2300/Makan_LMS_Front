@@ -1,0 +1,28 @@
+/* ==========================================================================
+   Makan BRD v1.2 — Calm Design Tokens (Single Source of Truth)
+   Active Preset: Teal (Default, pending OQ-15)
+   To switch to Burgundy, comment out Teal and uncomment Burgundy below.
+   ========================================================================== */
+
+:root {
+  /* Core Neutral Surfaces & Text */
+  --bg: #FBFAF7;
+  --surface: #FFFFFF;
+  --text: #1F2933;
+  --muted: #5B6770;
+  --line: #E6E2DB;
+
+  /* Preset: Teal (Default — OQ-15) */
+  --brand-900: #033E4E;
+  --brand-700: #0A6F6D;
+  --tint-50: #EEF5F5;
+
+  /* Preset: Burgundy (Uncomment to swap)
+  --brand-900: #4A0618;
+  --brand-700: #6B0823;
+  --tint-50: #FAF1F2;
+  */
+
+  /* Accent (Fill ONLY — strictly for "قرار مطلوب" / highlight; never text) */
+  --accent: #E8C86A;
+}
