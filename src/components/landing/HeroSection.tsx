@@ -1,91 +1,56 @@
+"use client";
+
+import { useRef, useState } from "react";
 import Link from "next/link";
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { MakanLogo } from "./MakanLogo";
-
-interface ShowcaseCard {
-  id: string;
-  title: string;
-  subtitle: string;
-  imageSrc: string;
-  imageAlt: string;
-  containerClass: string;
-  gradient: string;
-  textColorClass: string;
-  subtitleColorClass: string;
-  imageClass: string;
-}
-
-const SHOWCASE_CARDS: ShowcaseCard[] = [
-  {
-    id: "parent-follow",
-    title: "متابعة ولي الأمر",
-    subtitle: "تواصل مباشر مع الأبناء",
-    imageSrc: "/images/parent_study_vector.png",
-    imageAlt: "أم وابنها يتابعان الدروس معاً عبر الحاسوب اللوحي",
-    containerClass:
-      "hidden xl:flex flex-col justify-between absolute bottom-[-42px] left-1/2 w-[238px] h-[360px] rounded-[28px] pt-[24px] pr-[44px] pl-[18px] pb-0 overflow-hidden z-30 -ml-[548px] -rotate-10 border border-white/30 shadow-[0_24px_48px_rgba(17,45,78,0.16)]",
-    gradient: "linear-gradient(180deg, #EC7B9B 0%, #FADCE5 100%)",
-    textColorClass: "text-white",
-    subtitleColorClass: "text-white/90",
-    imageClass: "h-[255px] w-auto object-contain object-bottom",
-  },
-  {
-    id: "ai-assistant",
-    title: "مساعد مكان الذكي",
-    subtitle: "شرح وتلخيص فوري",
-    imageSrc: "/images/ai_robot_vector.png",
-    imageAlt: "روبوت مكان التعليمي الذكي يحمل كتاباً مفتوحاً ويلوح بيده",
-    containerClass:
-      "hidden xl:flex flex-col justify-between absolute bottom-[-42px] left-1/2 w-[238px] h-[360px] rounded-[28px] pt-[24px] px-[22px] pb-0 overflow-hidden z-30 ml-[310px] rotate-10 border border-white/30 shadow-[0_24px_48px_rgba(17,45,78,0.16)]",
-    gradient: "linear-gradient(180deg, #BFE3D3 0%, #F2FAF6 100%)",
-    textColorClass: "text-[#112D4E]",
-    subtitleColorClass: "text-[#2D5A47]",
-    imageClass:
-      "h-[268px] w-auto max-w-none object-contain object-bottom -rotate-4 translate-x-1.5",
-  },
-  {
-    id: "sesame-games",
-    title: "ألعاب سمسم للغات",
-    subtitle: "عربي وإنجليزي باللعب",
-    imageSrc: "/images/sesame_games_vector.png",
-    imageAlt: "دميتان تعليميتان تحملان مكعبات الحروف",
-    containerClass:
-      "hidden md:flex flex-col justify-between absolute bottom-[-18px] left-1/2 w-[258px] h-[386px] rounded-[28px] pt-[24px] pr-[48px] pl-[20px] pb-0 overflow-hidden z-40 -ml-[356px] -rotate-5 border border-white/30 shadow-[0_24px_48px_rgba(17,45,78,0.16)]",
-    gradient: "linear-gradient(180deg, #B8CCE8 0%, #EFF5FD 100%)",
-    textColorClass: "text-[#112D4E]",
-    subtitleColorClass: "text-[#3B5578]",
-    imageClass: "h-[260px] w-auto object-contain object-bottom",
-  },
-  {
-    id: "live-lessons",
-    title: "دروس مباشرة ومتابعة",
-    subtitle: "تجربة تعليمية هادئة",
-    imageSrc: "/images/parent_child_vector.png",
-    imageAlt: "أم وابنتها تبتسمان مع الحاسوب اللوحي والدفتر",
-    containerClass:
-      "hidden md:flex flex-col justify-between absolute bottom-[-18px] left-1/2 w-[258px] h-[386px] rounded-[28px] pt-[24px] px-[22px] pb-0 overflow-hidden z-40 ml-[98px] rotate-5 border border-white/30 shadow-[0_24px_48px_rgba(17,45,78,0.22)]",
-    gradient: "linear-gradient(180deg, #0D223C 0%, #2B4E7C 100%)",
-    textColorClass: "text-white",
-    subtitleColorClass: "text-white/80",
-    imageClass: "h-[265px] w-auto object-contain object-bottom",
-  },
-  {
-    id: "certified-teachers",
-    title: "نخبة المدرسين المعتمدين",
-    subtitle: "فيديوهات تعريفية حقيقية",
-    imageSrc: "/images/teacher_female_vector.png",
-    imageAlt: "معلمة مبتسمة ترتدي حجاباً ناعماً وسترة كحلية وتحمل كتاباً",
-    containerClass:
-      "relative z-50 w-[290px] h-[410px] rounded-[28px] pt-[26px] px-[24px] pb-0 flex flex-col justify-between overflow-hidden border border-white/30 shadow-[0_24px_48px_rgba(17,45,78,0.24)]",
-    gradient: "linear-gradient(180deg, #27538A 0%, #689BD2 100%)",
-    textColorClass: "text-white",
-    subtitleColorClass: "text-white/85",
-    imageClass: "h-[298px] w-auto object-contain object-bottom",
-  },
-];
+import { FannedHeroDeck } from "./FannedHeroDeck";
+import { LUXURY_EASE } from "./ScrollReveal";
 
 export function HeroSection() {
+  const heroRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const [navElevated, setNavElevated] = useState(false);
+
+  const { scrollY: globalScrollY } = useScroll();
+  useMotionValueEvent(globalScrollY, "change", (latest) => {
+    const next = latest > 36;
+    if (next !== navElevated) {
+      setNavElevated(next);
+    }
+  });
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+
+  // Architectural square grid 0.25x vertical drift
+  const gridY = useTransform(scrollYProgress, [0, 1], [0, 45]);
+
+  // Hero text & CTAs graceful recession on scroll (0 -> 0.65)
+  const heroTextY = useTransform(scrollYProgress, [0, 0.65], [0, -42]);
+  const heroTextOpacity = useTransform(scrollYProgress, [0, 0.65], [1, 0.15]);
+  const heroTextScale = useTransform(scrollYProgress, [0, 0.65], [1, 0.97]);
+
+  const elevatedPillStyle = navElevated
+    ? {
+        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(12px)",
+        backgroundColor: "rgba(255, 255, 255, 0.88)",
+        borderColor: "rgba(232, 237, 244, 0.9)",
+        boxShadow: "0 8px 28px rgba(17, 45, 78, 0.08)",
+      }
+    : undefined;
+
   return (
-    <div className="relative overflow-hidden bg-[#F9F7F7]">
+    <div ref={heroRef} className="relative overflow-hidden bg-[#F9F7F7]">
       {/* Soft Editorial Cloudy Sky Background */}
       <div
         className="pointer-events-none absolute inset-0 z-0"
@@ -104,11 +69,12 @@ export function HeroSection() {
         />
       </div>
 
-      {/* Delicate 36px Architectural Grid */}
-      <div
+      {/* Delicate 36px Architectural Grid with 0.25x Parallax Drift */}
+      <motion.div
         className="pointer-events-none absolute inset-0 z-[1]"
         aria-hidden="true"
         style={{
+          y: prefersReduced ? 0 : gridY,
           backgroundImage:
             "linear-gradient(to right, rgba(63, 114, 175, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(63, 114, 175, 0.08) 1px, transparent 1px)",
           backgroundSize: "36px 36px",
@@ -116,7 +82,12 @@ export function HeroSection() {
       />
 
       {/* SECTION 1 — FLOATING-PILL NAVBAR */}
-      <header className="relative z-30 px-4 pt-6 md:px-6">
+      <motion.header
+        initial={prefersReduced ? { opacity: 0 } : { y: -14, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: prefersReduced ? 0.2 : 0.55, ease: LUXURY_EASE }}
+        className="sticky top-0 z-50 px-4 pt-6 pb-2 md:px-6"
+      >
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2">
           <Link
             href="#top"
@@ -128,7 +99,8 @@ export function HeroSection() {
 
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden h-[48px] items-center gap-[28px] rounded-full border border-[#D5DCE6] bg-white px-[28px] shadow-[0_10px_28px_rgba(17,45,78,0.05)] md:inline-flex"
+            style={elevatedPillStyle}
+            className="hidden h-[48px] items-center gap-[28px] rounded-full border border-[#D5DCE6] bg-white px-[28px] shadow-[0_10px_28px_rgba(17,45,78,0.05)] transition-all duration-200 md:inline-flex"
           >
             <a
               href="#directory"
@@ -156,7 +128,10 @@ export function HeroSection() {
             </a>
           </nav>
 
-          <div className="inline-flex h-[48px] shrink-0 items-center rounded-full border border-[#D5DCE6] bg-white p-1 shadow-[0_8px_24px_rgba(17,45,78,0.05)]">
+          <div
+            style={elevatedPillStyle}
+            className="inline-flex h-[48px] shrink-0 items-center rounded-full border border-[#D5DCE6] bg-white p-1 shadow-[0_8px_24px_rgba(17,45,78,0.05)] transition-all duration-200"
+          >
             <Link
               href="/login"
               className="inline-flex h-[40px] items-center justify-center whitespace-nowrap px-[14px] text-[14px] font-semibold text-[#112D4E] transition-colors duration-150 hover:text-[#3F72AF] sm:px-[18px]"
@@ -171,47 +146,124 @@ export function HeroSection() {
             </Link>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       {/* SECTION 2 — EDITORIAL HERO HEADER & LAYERED 5-CARD SHOWCASE DECK */}
-      <section className="relative z-10 mx-auto w-full max-w-[1260px] px-4 pt-8 pb-0 md:px-6">
-        <div className="mx-auto flex max-w-[880px] flex-col items-center text-center">
+      <section className="relative z-10 mx-auto w-full max-w-[1260px] px-4 pt-6 pb-0 md:px-6">
+        <motion.div
+          style={
+            prefersReduced
+              ? undefined
+              : {
+                  y: heroTextY,
+                  opacity: heroTextOpacity,
+                  scale: heroTextScale,
+                }
+          }
+          className="mx-auto flex max-w-[880px] flex-col items-center text-center"
+        >
+          {/* Masked Editorial Headline Reveal */}
           <h1 className="text-[32px] font-extrabold leading-[1.28] text-[#112D4E] text-balance sm:text-[42px] lg:text-[54px] lg:leading-[1.24]">
-            مكانك الأذكى للتعلّم
-            <br />
-            والمتابعة مع{" "}
-            <span className="relative inline-block">
-              نخبة المدرسين
-              <svg
-                className="pointer-events-none absolute -bottom-2.5 right-0 h-[14px] w-full"
-                viewBox="0 0 260 14"
-                fill="none"
-                preserveAspectRatio="none"
-                aria-hidden="true"
+            <span className="block overflow-hidden py-0.5">
+              <motion.span
+                className="block"
+                initial={prefersReduced ? { opacity: 0 } : { y: "105%" }}
+                animate={prefersReduced ? { opacity: 1 } : { y: "0%" }}
+                transition={{
+                  duration: prefersReduced ? 0.2 : 0.7,
+                  delay: 0.08,
+                  ease: LUXURY_EASE,
+                }}
               >
-                <path
-                  d="M4 10.5C78 3.5 182 2.5 256 9.5"
-                  stroke="#E8C86A"
-                  strokeWidth={4}
-                  strokeLinecap="round"
-                />
-              </svg>
+                مكانك الأذكى للتعلّم
+              </motion.span>
+            </span>
+
+            <span className="block overflow-hidden pb-3">
+              <motion.span
+                className="block"
+                initial={prefersReduced ? { opacity: 0 } : { y: "105%" }}
+                animate={prefersReduced ? { opacity: 1 } : { y: "0%" }}
+                transition={{
+                  duration: prefersReduced ? 0.2 : 0.7,
+                  delay: 0.18,
+                  ease: LUXURY_EASE,
+                }}
+              >
+                والمتابعة مع{" "}
+                <span className="relative inline-block">
+                  نخبة المدرسين
+                  <svg
+                    className="pointer-events-none absolute -bottom-2.5 right-0 h-[14px] w-full"
+                    viewBox="0 0 260 14"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <motion.path
+                      d="M256 9.5C182 2.5 78 3.5 4 10.5"
+                      stroke="#E8C86A"
+                      strokeWidth={4}
+                      strokeLinecap="round"
+                      initial={
+                        prefersReduced
+                          ? { opacity: 1 }
+                          : { pathLength: 0, opacity: 0 }
+                      }
+                      animate={{ pathLength: 1, opacity: 1 }}
+                      transition={{
+                        delay: prefersReduced ? 0 : 0.42,
+                        duration: prefersReduced ? 0.2 : 0.65,
+                        ease: LUXURY_EASE,
+                      }}
+                    />
+                  </svg>
+                </span>
+              </motion.span>
             </span>
           </h1>
 
-          <p className="mt-[22px] max-w-[680px] text-[16px] font-normal leading-[1.6] text-[#4B607F] text-pretty sm:text-[17px]">
+          {/* Staggered Subtitle */}
+          <motion.p
+            initial={prefersReduced ? { opacity: 0 } : { y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{
+              delay: prefersReduced ? 0 : 0.32,
+              duration: prefersReduced ? 0.2 : 0.6,
+              ease: LUXURY_EASE,
+            }}
+            className="mt-[14px] max-w-[680px] text-[16px] font-normal leading-[1.6] text-[#4B607F] text-pretty sm:text-[17px]"
+          >
             دليل مدرسين معتمدين، ألعاب تعليمية، ومساعد ذكي لمتابعة أبنائك في مكان
             واحد.
-          </p>
+          </motion.p>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <a
+          {/* Dual Pill CTAs */}
+          <motion.div
+            initial={prefersReduced ? { opacity: 0 } : { y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{
+              delay: prefersReduced ? 0 : 0.42,
+              duration: prefersReduced ? 0.2 : 0.6,
+              ease: LUXURY_EASE,
+            }}
+            className="mt-7 flex flex-wrap items-center justify-center gap-3"
+          >
+            <motion.a
               href="#directory"
-              className="inline-flex h-[50px] items-center justify-center gap-2 rounded-full bg-[#3F72AF] px-8 text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(63,114,175,0.22)] transition-colors duration-150 hover:bg-[#112D4E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#112D4E]"
+              whileHover={prefersReduced ? undefined : { scale: 1.02 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+              transition={{ duration: 0.2, ease: LUXURY_EASE }}
+              className="group relative inline-flex h-[50px] items-center justify-center gap-2 overflow-hidden rounded-full bg-[#3F72AF] px-8 text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(63,114,175,0.22)] transition-colors duration-150 hover:bg-[#112D4E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#112D4E]"
             >
-              <span>استكشف المدرسين الآن</span>
+              {/* Diagonal Light Sheen Sweep */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 -right-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-all duration-700 group-hover:right-[120%] group-hover:opacity-100"
+              />
+              <span className="relative z-10">استكشف المدرسين الآن</span>
               <svg
-                className="h-[18px] w-[18px] shrink-0"
+                className="relative z-10 h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:-translate-x-1"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -223,7 +275,7 @@ export function HeroSection() {
                 <path d="M19 12H5" />
                 <path d="M11 6l-6 6 6 6" />
               </svg>
-            </a>
+            </motion.a>
 
             <Link
               href="/login"
@@ -246,42 +298,11 @@ export function HeroSection() {
               </svg>
               <span>دخول الطالب بالكود</span>
             </Link>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
         {/* SYMMETRICAL 5-CARD FANNED ARC SHOWCASE DECK */}
-        <div className="relative mx-auto mt-8 w-full max-w-[1200px]">
-          <div className="relative flex min-h-[430px] items-end justify-center pt-10 md:min-h-[470px]">
-            {SHOWCASE_CARDS.map((card) => (
-              <div
-                key={card.id}
-                className={card.containerClass}
-                style={{ background: card.gradient }}
-              >
-                <div className="relative z-10 flex flex-col items-start gap-[3px]">
-                  <h2
-                    className={`text-[19px] font-bold leading-[1.25] ${card.textColorClass}`}
-                  >
-                    {card.title}
-                  </h2>
-                  <p
-                    className={`text-[12.5px] font-normal leading-[1.4] ${card.subtitleColorClass}`}
-                  >
-                    {card.subtitle}
-                  </p>
-                </div>
-
-                <div className="pointer-events-none relative mt-auto flex h-[290px] items-end justify-center select-none">
-                  <img
-                    src={card.imageSrc}
-                    alt={card.imageAlt}
-                    className={`relative z-10 block drop-shadow-[0_16px_24px_rgba(17,45,78,0.22)] ${card.imageClass}`}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <FannedHeroDeck scrollYProgress={scrollYProgress} />
       </section>
 
       {/* SOFT BOTTOM EDGE ATMOSPHERIC FADE */}

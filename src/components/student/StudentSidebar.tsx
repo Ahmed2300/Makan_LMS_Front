@@ -1,0 +1,178 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MakanLogo } from "@/components/landing/MakanLogo";
+
+interface NavItem {
+  href: string;
+  matchPrefix: string;
+  label: string;
+  icon: "dashboard" | "directory" | "profile";
+}
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    href: "/student/dashboard",
+    matchPrefix: "/student/dashboard",
+    label: "لوحة الطالب",
+    icon: "dashboard",
+  },
+  {
+    href: "/teachers",
+    matchPrefix: "/teachers",
+    label: "دليل المدرسين",
+    icon: "directory",
+  },
+  {
+    href: "/student/profile",
+    matchPrefix: "/student/profile",
+    label: "ملفي الشخصي",
+    icon: "profile",
+  },
+];
+
+function NavIcon({ icon, active }: { icon: NavItem["icon"]; active: boolean }) {
+  const colorClass = active ? "text-[#3F72AF]" : "text-current";
+
+  switch (icon) {
+    case "dashboard":
+      return (
+        <svg
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 ${colorClass}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+      );
+    case "directory":
+      return (
+        <svg
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 ${colorClass}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+      );
+    case "profile":
+      return (
+        <svg
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 ${colorClass}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      );
+  }
+}
+
+export function StudentSidebar() {
+  const pathname = usePathname();
+
+  return (
+    <aside className="flex min-h-0 w-full shrink-0 flex-col justify-between border-b border-[#112D4E]/[0.06] bg-white px-5 py-6 lg:min-h-screen lg:w-[240px] lg:border-b-0 lg:border-l">
+      <div>
+        <div className="flex items-center justify-start px-1">
+          <Link
+            href="/"
+            aria-label="العودة إلى الرئيسية — منصة مكان"
+            className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F72AF]"
+          >
+            <MakanLogo size="md" />
+          </Link>
+        </div>
+
+        <nav
+          aria-label="القائمة الرئيسية للطالب"
+          className="mt-7 flex flex-row flex-wrap gap-1.5 lg:flex-col"
+        >
+          {NAV_ITEMS.map((item) => {
+            const isActive = pathname?.startsWith(item.matchPrefix) ?? false;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={
+                  isActive
+                    ? "flex items-center gap-2.5 rounded-[14px] bg-[#EBF3FA] px-3.5 py-2.5 text-[13.5px] font-bold text-[#112D4E] transition-colors duration-150"
+                    : "flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium text-[#5A6B82] transition-colors duration-150 hover:bg-[#F4F6FA] hover:text-[#112D4E]"
+                }
+              >
+                <NavIcon icon={item.icon} active={isActive} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="mt-6 hidden pt-4 lg:block">
+        <div className="flex flex-col gap-1 border-t border-[#112D4E]/[0.06] pt-3">
+          <Link
+            href="/student/settings"
+            className="inline-flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[#5A6B82] transition-colors duration-150 hover:text-[#112D4E]"
+          >
+            <svg
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>الإعدادات</span>
+          </Link>
+
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[#5A6B82] transition-colors duration-150 hover:text-[#112D4E]"
+          >
+            <svg
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" x2="9" y1="12" y2="12" />
+            </svg>
+            <span>تسجيل الخروج</span>
+          </Link>
+        </div>
+      </div>
+    </aside>
+  );
+}

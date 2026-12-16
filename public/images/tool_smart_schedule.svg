@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" fill="none">
+  <!-- Soft isometric shadow -->
+  <ellipse cx="180" cy="218" rx="120" ry="22" fill="#112D4E" fill-opacity="0.07"/>
+
+  <!-- Isometric Calendar Base (Deep Navy) -->
+  <path d="M56 132 L182 64 L304 128 L178 198 Z" fill="#112D4E"/>
+  <path d="M56 132 L56 146 L178 212 L178 198 Z" fill="#0B1E36"/>
+  <path d="M178 198 L178 212 L304 142 L304 128 Z" fill="#1B3F6B"/>
+
+  <!-- Cream Calendar Page -->
+  <path d="M72 130 L182 71 L288 127 L178 187 Z" fill="#FDF8EE"/>
+
+  <!-- Top Header Strip (Rose / Coral) -->
+  <path d="M142 93 L182 71 L288 127 L248 149 Z" fill="#EC7B9B" fill-opacity="0.28"/>
+
+  <!-- Calendar Spiral Rings -->
+  <g stroke="#3F72AF" stroke-width="4" stroke-linecap="round">
+    <path d="M168 74 Q174 62 184 68"/>
+    <path d="M196 89 Q202 77 212 83"/>
+    <path d="M224 104 Q230 92 240 98"/>
+    <path d="M252 119 Q258 107 268 113"/>
+  </g>
+
+  <!-- Grid Time-Slot Blocks -->
+  <path d="M98 128 L128 112 L148 123 L118 139 Z" fill="#3F72AF"/>
+  <path d="M134 109 L164 93 L184 104 L154 120 Z" fill="#E8C86A"/>
+  <path d="M124 142 L154 126 L174 137 L144 153 Z" fill="#7DC4A8"/>
+  <path d="M160 123 L190 107 L210 118 L180 134 Z" fill="#EC7B9B"/>
+  <path d="M196 142 L226 126 L246 137 L216 153 Z" fill="#3F72AF" fill-opacity="0.7"/>
+  <path d="M160 156 L190 140 L210 151 L180 167 Z" fill="#E8C86A" fill-opacity="0.85"/>
+
+  <!-- Small Round Clock (Front Left) -->
+  <g transform="translate(76, 152)">
+    <circle cx="28" cy="28" r="26" fill="#112D4E"/>
+    <circle cx="28" cy="26" r="21" fill="#FDF8EE"/>
+    <circle cx="28" cy="26" r="18" stroke="#3F72AF" stroke-width="2" stroke-opacity="0.25"/>
+    <path d="M28 15 V26 L36 31" stroke="#112D4E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28" cy="26" r="2.5" fill="#EC7B9B"/>
+  </g>
+
+  <!-- Small Gold Notification Bell (Top Left) -->
+  <g transform="translate(96, 52)">
+    <circle cx="24" cy="24" r="20" fill="#FDF2F6" stroke="#EC7B9B" stroke-width="1.5"/>
+    <path d="M24 13 C19 13 16 17 16 22 V27 L13.5 30 H34.5 L32 27 V22 C32 17 29 13 24 13 Z" fill="#E8C86A"/>
+    <circle cx="24" cy="32.5" r="2.5" fill="#112D4E"/>
+  </g>
+</svg>

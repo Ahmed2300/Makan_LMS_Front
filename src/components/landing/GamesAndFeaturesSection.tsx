@@ -1,4 +1,10 @@
 import Link from "next/link";
+import {
+  ParallaxIllustration,
+  ScrollReveal,
+  ScrollRevealItem,
+  ScrollRevealStagger,
+} from "./ScrollReveal";
 
 function CheckCircleBadge() {
   return (
@@ -51,15 +57,17 @@ export function GamesAndFeaturesSection() {
         id="games"
         className="mx-auto w-full max-w-[1180px] px-4 py-16 md:px-6"
       >
-        <header className="mb-14 flex flex-col items-center gap-3 text-center">
-          <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] text-balance sm:text-[34px]">
-            ألعاب تعليمية تحوّل المذاكرة إلى متعة حقيقية
-          </h2>
-          <p className="text-[16px] leading-[1.6] text-[#52657A] text-pretty">
-            تحديات وأنشطة تفاعلية مصممة لكل مرحلة دراسية لتثبيت الفهم وتحفيز
-            الاستمرار.
-          </p>
-        </header>
+        <ScrollReveal>
+          <header className="mb-14 flex flex-col items-center gap-3 text-center">
+            <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] text-balance sm:text-[34px]">
+              ألعاب تعليمية تحوّل المذاكرة إلى متعة حقيقية
+            </h2>
+            <p className="text-[16px] leading-[1.6] text-[#52657A] text-pretty">
+              تحديات وأنشطة تفاعلية مصممة لكل مرحلة دراسية لتثبيت الفهم وتحفيز
+              الاستمرار.
+            </p>
+          </header>
+        </ScrollReveal>
 
         <div className="flex flex-col gap-16">
           {/* ROW 1 */}
@@ -87,7 +95,7 @@ export function GamesAndFeaturesSection() {
               </ul>
             </div>
 
-            <div
+            <ParallaxIllustration
               className="relative flex h-[380px] items-center justify-center overflow-hidden rounded-[28px] p-6 shadow-[0_20px_48px_rgba(17,45,78,0.08)]"
               style={{
                 background: "linear-gradient(180deg, #DCE9F7 0%, #F4F9FC 100%)",
@@ -98,12 +106,12 @@ export function GamesAndFeaturesSection() {
                 alt="شخصيات تعليمية تتفاعل مع مكعبات الحروف"
                 className="h-full w-auto object-contain"
               />
-            </div>
+            </ParallaxIllustration>
           </div>
 
           {/* ROW 2 */}
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-            <div
+            <ParallaxIllustration
               className="relative order-2 flex h-[380px] items-center justify-center overflow-hidden rounded-[28px] p-6 shadow-[0_20px_48px_rgba(17,45,78,0.08)] lg:order-1"
               style={{
                 background: "linear-gradient(180deg, #FDF1C7 0%, #FFFDF5 100%)",
@@ -118,7 +126,7 @@ export function GamesAndFeaturesSection() {
                 <span aria-hidden="true">⚡</span>
                 <span>تحدّي 60 ثانية</span>
               </div>
-            </div>
+            </ParallaxIllustration>
 
             <div className="order-1 flex flex-col items-start text-right lg:order-2">
               <span className="rounded-full bg-[#FEF6DC] px-[14px] py-[6px] text-[13px] font-semibold text-[#9A6B12]">
@@ -169,7 +177,7 @@ export function GamesAndFeaturesSection() {
               </ul>
             </div>
 
-            <div
+            <ParallaxIllustration
               className="relative flex h-[380px] items-center justify-center overflow-hidden rounded-[28px] p-6 shadow-[0_20px_48px_rgba(17,45,78,0.08)]"
               style={{
                 background: "linear-gradient(180deg, #DDF2E9 0%, #F4FAF7 100%)",
@@ -180,7 +188,7 @@ export function GamesAndFeaturesSection() {
                 alt="أوسمة وجوائز تحفّز الطالب على الاستمرار"
                 className="h-[88%] w-auto object-contain mix-blend-multiply"
               />
-            </div>
+            </ParallaxIllustration>
           </div>
         </div>
       </section>
@@ -190,14 +198,16 @@ export function GamesAndFeaturesSection() {
         id="features"
         className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
       >
-        <header className="mb-9 flex flex-col items-start gap-2">
-          <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] text-balance sm:text-[34px]">
-            أدوات مخصصة لكل دور في مكان
-          </h2>
-          <p className="text-[16px] leading-[1.6] text-[#52657A] text-pretty">
-            تجربة واضحة ومخصصة للطالب وولي الأمر والمدرس والوكيل.
-          </p>
-        </header>
+        <ScrollReveal>
+          <header className="mb-9 flex flex-col items-start gap-2">
+            <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] text-balance sm:text-[34px]">
+              أدوات مخصصة لكل دور في مكان
+            </h2>
+            <p className="text-[16px] leading-[1.6] text-[#52657A] text-pretty">
+              تجربة واضحة ومخصصة للطالب وولي الأمر والمدرس والوكيل.
+            </p>
+          </header>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
           {/* Card 1: Live Classrooms */}
@@ -379,7 +389,8 @@ export function GamesAndFeaturesSection() {
         id="how-it-works"
         className="mx-auto w-full max-w-[1200px] px-4 py-[72px] md:px-6"
       >
-        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.18fr_1fr]">
+        <ScrollReveal>
+          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.18fr_1fr]">
           <div className="flex flex-col items-start">
             <header className="mb-7 flex flex-col items-start">
               <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] sm:text-[32px]">
@@ -461,7 +472,8 @@ export function GamesAndFeaturesSection() {
               />
             </div>
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       </section>
 
       {/* SECTION 8 — ROLE ENTRY CTA BAND */}
@@ -469,7 +481,7 @@ export function GamesAndFeaturesSection() {
         id="role-entry"
         className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
       >
-        <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+        <ScrollRevealStagger className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
           <article className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[24px] border border-[#112D4E]/6 bg-[#DDE7F3] p-9">
             <div className="relative z-10 flex flex-col gap-2 pl-28">
               <h2 className="text-[24px] font-bold leading-[1.35] text-[#112D4E]">
@@ -552,7 +564,7 @@ export function GamesAndFeaturesSection() {
               <path d="M28 28v6M36 28v6" />
             </svg>
           </article>
-        </div>
+        </ScrollRevealStagger>
       </section>
     </>
   );

@@ -1,0 +1,112 @@
+import { apiFetch, apiUpload } from "./client";
+import type {
+  CurriculumLookup,
+  DirectoryPaginatedResponse,
+  SubjectLookup,
+  TeacherPricingItem,
+  TeacherProfile,
+} from "./types";
+
+export interface UpdateTeacherProfilePayload {
+  name?: string;
+  specialty?: string | null;
+  bio?: string | null;
+  years_of_experience?: number | null;
+  stages?: string[];
+  teaching_languages?: string[];
+  subject_ids?: string[];
+  curriculum_ids?: string[];
+  video_provider?: "youtube" | "vimeo";
+  video_url?: string | null;
+  instapay_handle?: string | null;
+  submit_for_review?: boolean;
+}
+
+export interface DirectoryFilters {
+  subject?: string;
+  curriculum?: string;
+  stage?: string;
+  language?: string;
+  q?: string;
+  sort?: string;
+  page?: number;
+}
+
+export function getMyTeacherProfile(): Promise<TeacherProfile> {
+  return apiFetch<TeacherProfile>("/teacher/profile");
+}
+
+export function updateMyTeacherProfile(
+  payload: UpdateTeacherProfilePayload,
+): Promise<TeacherProfile> {
+  return apiFetch<TeacherProfile>("/teacher/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function uploadTeacherAvatar(
+  file: File,
+): Promise<{ avatar_url: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiUpload<{ avatar_url: string }>("/teacher/profile/avatar", formData);
+}
+
+export function uploadTeacherCover(
+  file: File,
+): Promise<{ cover_url: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiUpload<{ cover_url: string }>("/teacher/profile/cover", formData);
+}
+
+export function upsertTeacherPricing(
+  currency: string,
+  pricePerSession: number,
+): Promise<TeacherPricingItem> {
+  return apiFetch<TeacherPricingItem>("/teacher/pricing", {
+    method: "POST",
+    body: JSON.stringify({
+      currency,
+      price_per_session: pricePerSession,
+    }),
+  });
+}
+
+export function deleteTeacherPricing(pricingId: string): Promise<null> {
+  return apiFetch<null>(`/teacher/pricing/${pricingId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getDirectoryTeachers(
+  filters: DirectoryFilters = {},
+): Promise<DirectoryPaginatedResponse> {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== "" && value !== "الكل") {
+      params.set(key, String(value));
+    }
+  });
+  const qs = params.toString();
+  return apiFetch<DirectoryPaginatedResponse>(
+    `/directory/teachers${qs ? `?${qs}` : ""}`,
+  );
+}
+
+export function getDirectoryTeacher(
+  identifier: string,
+): Promise<TeacherProfile> {
+  return apiFetch<TeacherProfile>(
+    `/directory/teachers/${encodeURIComponent(identifier)}`,
+  );
+}
+
+export function getSubjects(): Promise<SubjectLookup[]> {
+  return apiFetch<SubjectLookup[]>("/lookups/subjects");
+}
+
+export function getCurricula(): Promise<CurriculumLookup[]> {
+  return apiFetch<CurriculumLookup[]>("/lookups/curricula");
+}

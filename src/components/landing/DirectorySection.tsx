@@ -1,4 +1,9 @@
 import Link from "next/link";
+import {
+  ScrollReveal,
+  ScrollRevealItem,
+  ScrollRevealStagger,
+} from "./ScrollReveal";
 
 const ACHIEVEMENTS = [
   {
@@ -361,33 +366,36 @@ export function DirectorySection() {
         id="achievements"
         className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 md:px-6"
       >
-        <header>
-          <h2 className="text-[26px] font-bold leading-[1.35] text-[#112D4E]">
-            إنجازات منصة مكان
-          </h2>
-        </header>
+        <ScrollReveal>
+          <header>
+            <h2 className="text-[26px] font-bold leading-[1.35] text-[#112D4E]">
+              إنجازات منصة مكان
+            </h2>
+          </header>
+        </ScrollReveal>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ScrollRevealStagger className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ACHIEVEMENTS.map((item) => (
-            <article
-              key={item.label}
-              className={`${item.bgClass} relative flex min-h-[158px] flex-col justify-start overflow-hidden rounded-[18px] p-6`}
-            >
-              <div className="relative z-10 flex flex-col gap-1 pl-24">
-                <span
-                  className="text-[34px] font-bold leading-[1.15] text-[#112D4E] tabular-nums"
-                  dir="ltr"
-                >
-                  {item.value}
-                </span>
-                <span className="text-[15px] leading-[1.45] text-[#4B607F]">
-                  {item.label}
-                </span>
-              </div>
-              <AchievementWatermark icon={item.icon} colorClass={item.iconColor} />
-            </article>
+            <ScrollRevealItem key={item.label} className="h-full">
+              <article
+                className={`${item.bgClass} relative flex h-full min-h-[158px] flex-col justify-start overflow-hidden rounded-[18px] p-6`}
+              >
+                <div className="relative z-10 flex flex-col gap-1 pl-24">
+                  <span
+                    className="text-[34px] font-bold leading-[1.15] text-[#112D4E] tabular-nums"
+                    dir="ltr"
+                  >
+                    {item.value}
+                  </span>
+                  <span className="text-[15px] leading-[1.45] text-[#4B607F]">
+                    {item.label}
+                  </span>
+                </div>
+                <AchievementWatermark icon={item.icon} colorClass={item.iconColor} />
+              </article>
+            </ScrollRevealItem>
           ))}
-        </div>
+        </ScrollRevealStagger>
       </section>
 
       {/* SECTION 4 — SUBJECTS & APPROVED TEACHERS DIRECTORY */}
@@ -395,18 +403,20 @@ export function DirectorySection() {
         id="directory"
         className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
       >
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] sm:text-[34px]">
-            المواد الدراسية ونخبة المدرسين
-          </h2>
-          <Link
-            href="/teachers"
-            className="inline-flex items-center gap-1 pb-1 text-[14px] font-semibold text-[#3F72AF] hover:underline"
-          >
-            <span>عرض كل المدرسين</span>
-            <span aria-hidden="true">←</span>
-          </Link>
-        </header>
+        <ScrollReveal>
+          <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-[28px] font-bold leading-[1.3] text-[#112D4E] sm:text-[34px]">
+              المواد الدراسية ونخبة المدرسين
+            </h2>
+            <Link
+              href="/teachers"
+              className="inline-flex items-center gap-1 pb-1 text-[14px] font-semibold text-[#3F72AF] hover:underline"
+            >
+              <span>عرض كل المدرسين</span>
+              <span aria-hidden="true">←</span>
+            </Link>
+          </header>
+        </ScrollReveal>
 
         {/* 6-Card Subjects Grid */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -551,94 +561,95 @@ export function DirectorySection() {
           </form>
 
           {/* 3 Approved Teacher Cards */}
-          <div className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
+          <ScrollRevealStagger className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
             {FEATURED_TEACHERS.map((teacher) => (
-              <article
-                key={teacher.id}
-                className="flex flex-col justify-between overflow-hidden rounded-[22px] border border-[#D5DCE6] bg-white shadow-[0_14px_34px_rgba(17,45,78,0.05)]"
-              >
-                <div
-                  className="relative flex aspect-[4/3] w-full items-end justify-center overflow-hidden pt-4"
-                  style={{ background: teacher.gradient }}
+              <ScrollRevealItem key={teacher.id} className="h-full">
+                <article
+                  className="flex h-full flex-col justify-between overflow-hidden rounded-[22px] border border-[#D5DCE6] bg-white shadow-[0_14px_34px_rgba(17,45,78,0.05)]"
                 >
-                  <img
-                    src={teacher.imageSrc}
-                    alt={teacher.imageAlt}
-                    className="h-full w-auto object-contain object-bottom mix-blend-multiply"
-                  />
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#112D4E]/90 px-2.5 py-1 text-white">
-                    <svg
-                      className="h-[10px] w-[10px] shrink-0 text-[#E8C86A]"
-                      viewBox="0 0 12 12"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <polygon points="3,2 10,6 3,10" />
-                    </svg>
-                    <span className="text-[12px] font-semibold tabular-nums" dir="ltr">
-                      {teacher.duration}
+                  <div
+                    className="relative flex aspect-[4/3] w-full items-end justify-center overflow-hidden pt-4"
+                    style={{ background: teacher.gradient }}
+                  >
+                    <img
+                      src={teacher.imageSrc}
+                      alt={teacher.imageAlt}
+                      className="h-full w-auto object-contain object-bottom mix-blend-multiply"
+                    />
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#112D4E]/90 px-2.5 py-1 text-white">
+                      <svg
+                        className="h-[10px] w-[10px] shrink-0 text-[#E8C86A]"
+                        viewBox="0 0 12 12"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <polygon points="3,2 10,6 3,10" />
+                      </svg>
+                      <span className="text-[12px] font-semibold tabular-nums" dir="ltr">
+                        {teacher.duration}
+                      </span>
                     </span>
-                  </span>
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-[22px]">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <h3 className="text-[18px] font-bold text-[#112D4E]">
-                          {teacher.name}
-                        </h3>
-                        <span
-                          className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#3F72AF]"
-                          title="مدرس معتمد"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            className="h-3 w-3 text-white"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={3}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M20 6 9 17l-5-5" />
-                          </svg>
-                        </span>
-                      </div>
-                      <div className="inline-flex shrink-0 items-center gap-1" dir="ltr">
-                        <svg
-                          aria-hidden="true"
-                          className="h-[15px] w-[15px] text-[#E8C86A]"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M12 2l2.92 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.08-1.01L12 2z" />
-                        </svg>
-                        <span className="text-[14px] font-bold text-[#112D4E] tabular-nums">
-                          {teacher.rating}
-                        </span>
-                        <span className="text-[12px] text-[#64748B] tabular-nums">
-                          {teacher.reviews}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="mt-1 text-[13.5px] text-[#4B607F]">
-                      {teacher.subject}
-                    </p>
                   </div>
 
-                  <Link
-                    href="/teachers"
-                    className="mt-[18px] inline-flex h-[44px] w-full items-center justify-center gap-1 rounded-full border border-[#DBE2EF] bg-[#F4F6FA] text-[14px] font-semibold text-[#112D4E] transition-colors duration-150 hover:border-[#3F72AF] hover:bg-[#3F72AF] hover:text-white"
-                  >
-                    <span>عرض الملف</span>
-                    <span aria-hidden="true">←</span>
-                  </Link>
-                </div>
-              </article>
+                  <div className="flex flex-1 flex-col justify-between p-[22px]">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="text-[18px] font-bold text-[#112D4E]">
+                            {teacher.name}
+                          </h3>
+                          <span
+                            className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#3F72AF]"
+                            title="مدرس معتمد"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              className="h-3 w-3 text-white"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={3}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M20 6 9 17l-5-5" />
+                            </svg>
+                          </span>
+                        </div>
+                        <div className="inline-flex shrink-0 items-center gap-1" dir="ltr">
+                          <svg
+                            aria-hidden="true"
+                            className="h-[15px] w-[15px] text-[#E8C86A]"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path d="M12 2l2.92 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.08-1.01L12 2z" />
+                          </svg>
+                          <span className="text-[14px] font-bold text-[#112D4E] tabular-nums">
+                            {teacher.rating}
+                          </span>
+                          <span className="text-[12px] text-[#64748B] tabular-nums">
+                            {teacher.reviews}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="mt-1 text-[13.5px] text-[#4B607F]">
+                        {teacher.subject}
+                      </p>
+                    </div>
+
+                    <Link
+                      href={`/teachers/${teacher.id}`}
+                      className="mt-[18px] inline-flex h-[44px] w-full items-center justify-center gap-1 rounded-full border border-[#DBE2EF] bg-[#F4F6FA] text-[14px] font-semibold text-[#112D4E] transition-colors duration-150 hover:border-[#3F72AF] hover:bg-[#3F72AF] hover:text-white"
+                    >
+                      <span>عرض الملف</span>
+                      <span aria-hidden="true">←</span>
+                    </Link>
+                  </div>
+                </article>
+              </ScrollRevealItem>
             ))}
-          </div>
+          </ScrollRevealStagger>
 
           {/* Peek & Fade Second Row + Floating Load More Pill */}
           <div className="relative mt-6">
