@@ -109,6 +109,40 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
+function handleErrorResponse(
+  path: string,
+  status: number,
+  payload: (ApiEnvelope<unknown> & { guard?: string }) | null,
+): never {
+  if (
+    typeof window !== "undefined" &&
+    !path.startsWith("/auth/login") &&
+    !path.startsWith("/auth/admin/login") &&
+    !path.startsWith("/auth/refresh")
+  ) {
+    if (status === 401) {
+      setTokens(null);
+      window.dispatchEvent(new CustomEvent("makan:auth-invalid"));
+    } else if (
+      status === 403 &&
+      payload?.error_code === "ROLE_FORBIDDEN"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("makan:role-forbidden", {
+          detail: { guard: payload?.guard ?? null },
+        }),
+      );
+    }
+  }
+
+  throw new ApiError(
+    payload?.message ?? "حدث خطأ غير متوقع في الاتصال بالخادم.",
+    status,
+    payload?.error_code,
+    payload?.errors,
+  );
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -141,36 +175,43 @@ export async function apiFetch<T>(
     | null;
 
   if (!res.ok || !payload?.success) {
-    if (
-      typeof window !== "undefined" &&
-      !path.startsWith("/auth/login") &&
-      !path.startsWith("/auth/admin/login") &&
-      !path.startsWith("/auth/refresh")
-    ) {
-      if (res.status === 401) {
-        setTokens(null);
-        window.dispatchEvent(new CustomEvent("makan:auth-invalid"));
-      } else if (
-        res.status === 403 &&
-        payload?.error_code === "ROLE_FORBIDDEN"
-      ) {
-        window.dispatchEvent(
-          new CustomEvent("makan:role-forbidden", {
-            detail: { guard: payload?.guard ?? null },
-          }),
-        );
-      }
-    }
-
-    throw new ApiError(
-      payload?.message ?? "حدث خطأ غير متوقع في الاتصال بالخادم.",
-      res.status,
-      payload?.error_code,
-      payload?.errors,
-    );
+    handleErrorResponse(path, res.status, payload);
   }
 
   return payload.data;
+}
+
+/**
+ * Fetch a binary resource (e.g., private teacher verification document) as a Blob
+ * using the current Bearer token and one automatic 401 refresh retry.
+ */
+export async function apiFetchBlob(
+  path: string,
+  retryOn401 = true,
+): Promise<Blob> {
+  const token = getAccessToken();
+  const headers = new Headers();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, { headers });
+
+  if (res.status === 401 && retryOn401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      return apiFetchBlob(path, false);
+    }
+  }
+
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => null)) as
+      | (ApiEnvelope<unknown> & { guard?: string })
+      | null;
+    handleErrorResponse(path, res.status, payload);
+  }
+
+  return res.blob();
 }
 
 export async function apiUpload<T>(
