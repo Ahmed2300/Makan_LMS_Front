@@ -4,10 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { MakanLogo } from "@/components/landing/MakanLogo";
 import { FooterSection } from "@/components/landing/FooterSection";
+import { VideoThumbnailImg } from "@/components/shared/VideoThumbnailImg";
 import { TeacherVideoModal } from "@/components/teacher/TeacherVideoModal";
+import { getAccessToken, setTokens } from "@/lib/api/client";
+import { getMe } from "@/lib/api/auth";
+import { getDirectoryTeachers } from "@/lib/api/teachers";
+import type { TeacherProfile } from "@/lib/api/types";
+import { getTeacherDefaultVisual } from "@/lib/teacherVisuals";
 
 interface DirectoryTeacher {
   id: string;
+  code: string;
   name: string;
   shortName: string;
   subject: string;
@@ -24,115 +31,70 @@ interface DirectoryTeacher {
   imageSrc: string;
   gradient: string;
   ctaMessageLabel: string;
+  priceText?: string | null;
+  introVideoUrl?: string | null;
 }
 
-const DIRECTORY_TEACHERS: DirectoryTeacher[] = [
-  {
-    id: "mona",
-    name: "أ. منى سعيد",
-    shortName: "أ. منى",
-    subject: "اللغة العربية",
-    curriculum: "المنهج المصري والسعودي",
-    stage: "جميع المراحل",
-    language: "اللغة العربية",
-    subtitleLine: "لغة عربية · المنهج المصري والسعودي · جميع المراحل",
-    previewSubjectLine: "لغة عربية · المنهج المصري والسعودي",
-    bio: "تأسيس النحو والبلاغة وتدريبات القراءة والفهم بأسلوب تفاعلي مبسّط يناسب جميع المستويات.",
+function mapTeacherToDirectory(t: TeacherProfile): DirectoryTeacher {
+  const visual = getTeacherDefaultVisual(t);
+  const subjectsText =
+    t.subjects && t.subjects.length > 0
+      ? t.subjects.map((s) => s.name_ar).join(" · ")
+      : t.specialty || "مدرس معتمد";
+  const curriculaText =
+    t.curricula && t.curricula.length > 0
+      ? t.curricula.map((c) => c.name_ar).join(" · ")
+      : "المنهج المصري والخليجي";
+  const stagesText =
+    t.stages && t.stages.length > 0 ? t.stages.join(" · ") : "جميع المراحل";
+  const firstPricing = t.pricing?.[0];
+  const priceText = firstPricing
+    ? `${firstPricing.price_per_session} ${firstPricing.currency} / حصة`
+    : t.price_per_session != null
+      ? `${t.price_per_session} ج.م / حصة`
+      : null;
+
+  return {
+    id: t.id,
+    code: t.teacher_code || t.id,
+    name: t.name,
+    shortName: t.name.split(/\s+/).slice(0, 2).join(" "),
+    subject: t.subjects?.[0]?.name_ar || t.specialty || "عام",
+    curriculum: curriculaText,
+    stage: stagesText,
+    language: t.teaching_languages?.[0] || "اللغة العربية",
+    subtitleLine: `${subjectsText} · ${curriculaText}`,
+    previewSubjectLine: `${subjectsText} · ${curriculaText}`,
+    bio: t.bio || "مدرس معتمد في منصة مكان التعليمية.",
     rating: "4.9",
-    reviewsCount: 36,
-    experience: "خبرة 8 سنوات",
-    duration: "01:45",
-    imageSrc: "/images/teacher_female_vector.png",
-    gradient: "linear-gradient(180deg, #EC7B9B 0%, #FCE6ED 100%)",
-    ctaMessageLabel: "إرسال رسالة للمعلمة",
-  },
-  {
-    id: "tarek",
-    name: "أ. طارق حسن",
-    shortName: "أ. طارق",
-    subject: "الرياضيات",
-    curriculum: "المنهج المصري",
-    stage: "المرحلة الإعدادية والثانوية",
-    language: "اللغة العربية",
-    subtitleLine: "رياضيات · المنهج المصري · الإعدادية والثانوية",
-    previewSubjectLine: "رياضيات · المنهج المصري",
-    bio: "تبسيط الجبر والهندسة بخطوات مرتبة وحل نماذج امتحانات شاملة لضمان التفوق.",
-    rating: "4.9",
-    reviewsCount: 48,
-    experience: "خبرة 10 سنوات",
-    duration: "02:10",
-    imageSrc: "/images/parent_register_cutout.png",
-    gradient: "linear-gradient(180deg, #3F72AF 0%, #C8DCF2 100%)",
-    ctaMessageLabel: "إرسال رسالة للمعلم",
-  },
-  {
-    id: "hoda",
-    name: "أ. هدى إبراهيم",
-    shortName: "أ. هدى",
-    subject: "العلوم",
-    curriculum: "المنهج المصري والسعودي",
-    stage: "المرحلة الإعدادية",
-    language: "اللغة العربية",
-    subtitleLine: "علوم · المنهج المصري · الإعدادية",
-    previewSubjectLine: "علوم · المنهج المصري",
-    bio: "تجارب عملية وتبسيط المفاهيم العلمية مع متابعة دورية واختبارات قصيرة.",
-    rating: "4.8",
-    reviewsCount: 29,
-    experience: "خبرة 7 سنوات",
-    duration: "01:35",
-    imageSrc: "/images/live_classroom_vector.png",
-    gradient: "linear-gradient(180deg, #4CA89B 0%, #DAF2EE 100%)",
-    ctaMessageLabel: "إرسال رسالة للمعلمة",
-  },
-  {
-    id: "karim",
-    name: "أ. كريم عبد الله",
-    shortName: "أ. كريم",
-    subject: "الرياضيات",
-    curriculum: "المنهج السعودي",
-    stage: "المرحلة الثانوية",
-    language: "اللغة العربية",
-    subtitleLine: "رياضيات · المنهج السعودي · الثانوية",
-    previewSubjectLine: "رياضيات · المنهج السعودي",
-    bio: "تدريب مكثف على القدرات والتحصيلي باستراتيجيات الحل السريع والنماذج الحديثة.",
-    rating: "4.8",
-    reviewsCount: 24,
-    experience: "خبرة 9 سنوات",
-    duration: "01:55",
-    imageSrc: "/images/agent_register_cutout.png",
-    gradient: "linear-gradient(180deg, #5B6EE1 0%, #DCE2FA 100%)",
-    ctaMessageLabel: "إرسال رسالة للمعلم",
-  },
-  {
-    id: "salma",
-    name: "أ. سلمى محمود",
-    shortName: "أ. سلمى",
-    subject: "اللغة الإنجليزية",
-    curriculum: "المنهج المصري",
-    stage: "المرحلة الإعدادية",
-    language: "اللغة الإنجليزية",
-    subtitleLine: "اللغة الإنجليزية · المنهج المصري · الإعدادية",
-    previewSubjectLine: "اللغة الإنجليزية · المنهج المصري",
-    bio: "تطوير مهارات المحادثة والقواعد وبناء الثقة في القراءة والكتابة بأسلوب عملي.",
-    rating: "4.9",
-    reviewsCount: 41,
-    experience: "خبرة 6 سنوات",
-    duration: "01:40",
-    imageSrc: "/images/teacher_register_cutout.png",
-    gradient: "linear-gradient(180deg, #D89A76 0%, #F7EAE1 100%)",
-    ctaMessageLabel: "إرسال رسالة للمعلمة",
-  },
-];
+    reviewsCount: 0,
+    experience: t.years_of_experience
+      ? `خبرة ${t.years_of_experience} سنوات`
+      : "مدرس معتمد",
+    duration: t.intro_video?.url ? "فيديو تعريفي" : "—",
+    imageSrc: visual.avatarSrc,
+    gradient: visual.avatarGradient,
+    ctaMessageLabel:
+      t.gender === "female" ? "إرسال رسالة للمعلمة" : "إرسال رسالة للمعلم",
+    priceText,
+    introVideoUrl: t.intro_video?.url ?? null,
+  };
+}
 
 export default function TeachersDirectoryPage() {
+  const [teachersList, setTeachersList] = useState<DirectoryTeacher[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
   const [subjectFilter, setSubjectFilter] = useState("الكل");
   const [curriculumFilter, setCurriculumFilter] = useState("الكل");
   const [stageFilter, setStageFilter] = useState("الكل");
   const [languageFilter, setLanguageFilter] = useState("الكل");
+  const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("top_rated");
   const [showAll, setShowAll] = useState(false);
 
-  const [activeTeacherId, setActiveTeacherId] = useState<string>("mona");
+  const [activeTeacherId, setActiveTeacherId] = useState<string>("");
   const [isPlayingPreview, setIsPlayingPreview] = useState(false);
   const [previewOffsetY, setPreviewOffsetY] = useState(0);
 
@@ -140,9 +102,44 @@ export default function TeachersDirectoryPage() {
   const previewRef = useRef<HTMLElement>(null);
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
+  useEffect(() => {
+    const token = getAccessToken();
+    if (token) {
+      getMe()
+        .then(() => setIsAuthenticated(true))
+        .catch(() => {
+          setIsAuthenticated(false);
+        });
+    } else {
+      setIsAuthenticated(false);
+    }
+
+    getDirectoryTeachers()
+      .then((res) => {
+        const items = res.items ?? [];
+        if (items.some((t) => t.price_hidden_for_visitor)) {
+          setIsAuthenticated(false);
+        }
+        const mapped = items.map(mapTeacherToDirectory);
+        setTeachersList(mapped);
+        if (mapped[0]) {
+          setActiveTeacherId(mapped[0].id);
+        }
+      })
+      .catch(() => setTeachersList([]))
+      .finally(() => setLoading(false));
+  }, []);
+
   const filteredTeachers = useMemo(() => {
-    const list = DIRECTORY_TEACHERS.filter((t) => {
-      if (subjectFilter !== "الكل" && t.subject !== subjectFilter) return false;
+    const q = searchQuery.trim().toLowerCase();
+    const list = teachersList.filter((t) => {
+      if (q) {
+        const haystack = `${t.name} ${t.subject} ${t.subtitleLine} ${t.bio}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      if (subjectFilter !== "الكل" && !t.subtitleLine.includes(subjectFilter)) {
+        return false;
+      }
       if (
         curriculumFilter !== "الكل" &&
         !t.curriculum.includes(curriculumFilter)
@@ -171,6 +168,8 @@ export default function TeachersDirectoryPage() {
     }
     return list;
   }, [
+    teachersList,
+    searchQuery,
     subjectFilter,
     curriculumFilter,
     stageFilter,
@@ -182,7 +181,7 @@ export default function TeachersDirectoryPage() {
     () =>
       filteredTeachers.find((t) => t.id === activeTeacherId) ??
       filteredTeachers[0] ??
-      DIRECTORY_TEACHERS[0],
+      null,
     [filteredTeachers, activeTeacherId],
   );
 
@@ -192,6 +191,7 @@ export default function TeachersDirectoryPage() {
 
   useEffect(() => {
     function updatePreviewPosition() {
+      if (!activeTeacher) return;
       const cardEl = cardRefs.current[activeTeacher.id];
       const listEl = listRef.current;
       const previewEl = previewRef.current;
@@ -205,7 +205,7 @@ export default function TeachersDirectoryPage() {
     updatePreviewPosition();
     window.addEventListener("resize", updatePreviewPosition);
     return () => window.removeEventListener("resize", updatePreviewPosition);
-  }, [activeTeacher.id, visibleTeachers.length]);
+  }, [activeTeacher, visibleTeachers.length]);
 
   useEffect(() => {
     let rafId = 0;
@@ -316,18 +316,37 @@ export default function TeachersDirectoryPage() {
           </nav>
 
           <div className="inline-flex h-[50px] shrink-0 items-center rounded-full border border-[#112D4E]/[0.06] bg-white p-[5px] shadow-[0_8px_24px_rgba(17,45,78,0.05)]">
-            <Link
-              href="/login"
-              className="inline-flex h-[40px] items-center justify-center px-4 text-[14px] font-semibold whitespace-nowrap text-[#112D4E] transition-colors hover:text-[#3F72AF]"
-            >
-              تسجيل الدخول
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#3F72AF] px-5 text-[14px] font-bold whitespace-nowrap text-white transition-colors hover:bg-[#112D4E]"
-            >
-              إنشاء حساب
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  href="/notifications"
+                  className="inline-flex h-[40px] items-center justify-center px-4 text-[14px] font-semibold whitespace-nowrap text-[#112D4E] transition-colors hover:text-[#3F72AF]"
+                >
+                  الإشعارات
+                </Link>
+                <Link
+                  href="/"
+                  className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#3F72AF] px-5 text-[14px] font-bold whitespace-nowrap text-white transition-colors hover:bg-[#112D4E]"
+                >
+                  الرئيسية
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex h-[40px] items-center justify-center px-4 text-[14px] font-semibold whitespace-nowrap text-[#112D4E] transition-colors hover:text-[#3F72AF]"
+                >
+                  تسجيل الدخول
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#3F72AF] px-5 text-[14px] font-bold whitespace-nowrap text-white transition-colors hover:bg-[#112D4E]"
+                >
+                  إنشاء حساب
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -353,6 +372,30 @@ export default function TeachersDirectoryPage() {
         {/* Filter Bar */}
         <div className="mb-4 grid grid-cols-1 items-center gap-2.5 rounded-[20px] border border-[#E2E7F0] bg-white p-2.5 md:grid-cols-12">
           <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-3">
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 h-4 w-4 text-[#4B607F]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              aria-label="ابحث عن مدرس أو مادة"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="ابحث بالاسم أو المادة..."
+              className="w-full border-0 bg-transparent py-2.5 pr-9 pl-3 text-[13px] font-medium text-[#112D4E] placeholder:text-[#64748B] focus:outline-none"
+            />
+          </div>
+
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
             <select
               aria-label="المادة"
               value={subjectFilter}
@@ -379,7 +422,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-3">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
             <select
               aria-label="المنهج"
               value={curriculumFilter}
@@ -455,31 +498,20 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="md:col-span-1">
             <button
               type="button"
               onClick={() => {
+                setSearchQuery("");
                 setSubjectFilter("الكل");
                 setCurriculumFilter("الكل");
                 setStageFilter("الكل");
                 setLanguageFilter("الكل");
               }}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#112D4E] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#3F72AF]"
+              title="إعادة ضبط الفلاتر"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#112D4E] px-3 py-2.5 text-[12.5px] font-semibold text-white transition-colors duration-150 hover:bg-[#3F72AF]"
             >
-              <svg
-                aria-hidden="true"
-                className="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              <span>إعادة ضبط</span>
+              <span>ضبط</span>
             </button>
           </div>
         </div>
@@ -515,46 +547,48 @@ export default function TeachersDirectoryPage() {
           </div>
         </div>
 
-        {/* Login Notice Banner */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#E2E7F0] bg-white px-5 py-3.5">
-          <div className="flex items-center gap-2.5 text-[#4B607F]">
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4 shrink-0 text-[#3F72AF]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+        {/* Login Notice Banner (DR-15 for guests) */}
+        {!isAuthenticated && (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#E2E7F0] bg-white px-5 py-3.5">
+            <div className="flex items-center gap-2.5 text-[#4B607F]">
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-[#3F72AF]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span className="text-[14px] text-[#4B607F]">
+                سجّل دخولك لعرض أسعار الحصص المعتمدة
+              </span>
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#3F72AF] hover:text-[#112D4E]"
             >
-              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            <span className="text-[14px] text-[#4B607F]">
-              سجّل دخولك لعرض أسعار الحصص المعتمدة
-            </span>
+              <span>تسجيل الدخول</span>
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+            </Link>
           </div>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#3F72AF] hover:text-[#112D4E]"
-          >
-            <span>تسجيل الدخول</span>
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 12H5" />
-              <path d="m12 19-7-7 7-7" />
-            </svg>
-          </Link>
-        </div>
+        )}
 
         {/* Preply-Style Split-View: 68% Scrollable Cards (Right) + 32% Sticky Video Preview (Left) */}
         <div className="mb-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]">
@@ -587,6 +621,9 @@ export default function TeachersDirectoryPage() {
                     <img
                       src={teacher.imageSrc}
                       alt={teacher.name}
+                      onError={(e) => {
+                        e.currentTarget.src = "/images/agent_register_cutout.png";
+                      }}
                       className="block h-full w-full object-cover object-[50%_15%]"
                     />
                   </div>
@@ -597,7 +634,7 @@ export default function TeachersDirectoryPage() {
                       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <Link
-                            href={`/teachers/${teacher.id}`}
+                            href={`/teachers/${encodeURIComponent(teacher.code)}`}
                             onClick={(e) => e.stopPropagation()}
                             className="text-[18px] font-bold leading-snug text-[#112D4E] hover:text-[#3F72AF]"
                           >
@@ -684,7 +721,9 @@ export default function TeachersDirectoryPage() {
                           <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
                         </svg>
                         <span className="tabular-nums">
-                          فيديو تعريفي {teacher.duration}
+                          {teacher.duration === "فيديو تعريفي"
+                            ? "فيديو تعريفي"
+                            : "ملف تعريفي"}
                         </span>
                       </span>
                     </div>
@@ -692,33 +731,45 @@ export default function TeachersDirectoryPage() {
 
                   {/* Left Action Column */}
                   <div className="flex w-full shrink-0 flex-col justify-between gap-2 sm:w-[172px] sm:border-r sm:border-[#EDF1F7] sm:pr-4">
-                    <div className="flex items-center justify-center gap-1.5 rounded-full border border-[#E2E7F0] bg-[#F4F6FA] px-3 py-1.5 text-[11.5px] font-semibold text-[#5A6B82]">
-                      <svg
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5 shrink-0 text-[#3F72AF]"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.75}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
-                      <span>سجّل دخولك لعرض السعر</span>
-                    </div>
+                    {isAuthenticated && teacher.priceText ? (
+                      <div className="flex items-center justify-center rounded-full border border-[#DBE2EF] bg-[#EEF3F9] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[#112D4E]">
+                        {teacher.priceText}
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-center gap-1.5 rounded-full border border-[#E2E7F0] bg-[#F4F6FA] px-3 py-1.5 text-[11.5px] font-semibold text-[#5A6B82]">
+                        <svg
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-[#3F72AF]"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={1.75}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                        <span>
+                          {isAuthenticated ? "السعر قيد التحديث" : "سجّل دخولك لعرض السعر"}
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-2">
                       <Link
-                        href={`/teachers/${teacher.id}`}
+                        href={`/teachers/${encodeURIComponent(teacher.code)}`}
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex h-[38px] w-full items-center justify-center rounded-full bg-[#112D4E] text-[12.5px] font-bold text-white transition-colors hover:bg-[#3F72AF]"
                       >
-                        اشترك في باقة 4 حصص
+                        عرض الملف الشخصي
                       </Link>
                       <Link
-                        href={`/teachers/${teacher.id}`}
+                        href={
+                          isAuthenticated
+                            ? `/parent/messages?teacher=${encodeURIComponent(teacher.id)}`
+                            : "/login"
+                        }
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex h-[36px] w-full items-center justify-center rounded-full border border-[#DBE2EF] bg-[#F4F6FA] text-[12.5px] font-semibold text-[#112D4E] transition-colors hover:bg-[#EBF3FA]"
                       >
@@ -730,7 +781,7 @@ export default function TeachersDirectoryPage() {
               );
             })}
 
-            {filteredTeachers.length === 0 && (
+            {!loading && filteredTeachers.length === 0 && (
               <div className="rounded-[24px] border border-[#E8EDF4] bg-white p-10 text-center">
                 <p className="text-[15px] font-bold text-[#112D4E]">
                   لا يوجد مدرسون مطابقون للفلاتر المختارة
@@ -771,80 +822,90 @@ export default function TeachersDirectoryPage() {
 
           {/* LEFT COLUMN (32%): Gliding Preply-Style Live Video Preview Card */}
           <div className="relative">
-            <aside
-              ref={previewRef}
-              style={{ transform: `translateY(${previewOffsetY}px)` }}
-              className="rounded-[24px] border border-[#E8EDF4] bg-white p-[18px] shadow-[0_8px_28px_rgba(17,45,78,0.06)] transition-transform duration-300 ease-out will-change-transform"
-            >
-            <div
-              onClick={() => setIsPlayingPreview((v) => !v)}
-              className="group relative mb-4 aspect-video w-full cursor-pointer overflow-hidden rounded-[16px]"
-              style={{ background: activeTeacher.gradient }}
-            >
-              <img
-                src={activeTeacher.imageSrc}
-                alt={`فيديو تعريفي — ${activeTeacher.name}`}
-                className="block h-full w-full object-cover object-[50%_15%] transition-transform duration-300 group-hover:scale-[1.03]"
-              />
-
-              <button
-                type="button"
-                aria-label="تشغيل الفيديو التعريفي"
-                className="absolute inset-0 m-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-[#112D4E] shadow-lg transition-transform duration-200 group-hover:scale-105"
+            {activeTeacher && (
+              <aside
+                ref={previewRef}
+                style={{ transform: `translateY(${previewOffsetY}px)` }}
+                className="rounded-[24px] border border-[#E8EDF4] bg-white p-[18px] shadow-[0_8px_28px_rgba(17,45,78,0.06)] transition-transform duration-300 ease-out will-change-transform"
               >
-                <svg
-                  aria-hidden="true"
-                  className="h-5 w-5 translate-x-[1px] fill-current"
-                  viewBox="0 0 24 24"
+                <div
+                  onClick={() => setIsPlayingPreview((v) => !v)}
+                  className="group relative mb-4 aspect-video w-full cursor-pointer overflow-hidden rounded-[16px]"
+                  style={{ background: activeTeacher.gradient }}
                 >
-                  <polygon points="6 4 20 12 6 20 6 4" />
-                </svg>
-              </button>
-              <span
-                className="absolute bottom-2.5 left-2.5 rounded-full bg-[#112D4E]/80 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur-sm"
-                dir="ltr"
-              >
-                ▶ {activeTeacher.duration}
-              </span>
-            </div>
+                  <VideoThumbnailImg
+                    videoUrl={activeTeacher.introVideoUrl}
+                    fallbackSrc={activeTeacher.imageSrc}
+                    alt={`فيديو تعريفي — ${activeTeacher.name}`}
+                    className="block h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
 
-            <h3 className="mb-1 text-[16px] font-bold text-[#112D4E]">
-              فيديو تعريفي · {activeTeacher.name}
-            </h3>
-            <p className="mb-4 text-[13px] text-[#5A6B82]">
-              {activeTeacher.previewSubjectLine}
-            </p>
+                  <button
+                    type="button"
+                    aria-label="تشغيل الفيديو التعريفي"
+                    className="absolute inset-0 m-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-[#112D4E] shadow-lg transition-transform duration-200 group-hover:scale-105"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5 translate-x-[1px] fill-current"
+                      viewBox="0 0 24 24"
+                    >
+                      <polygon points="6 4 20 12 6 20 6 4" />
+                    </svg>
+                  </button>
+                  <span
+                    className="absolute bottom-2.5 left-2.5 rounded-full bg-[#112D4E]/80 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur-sm"
+                    dir="ltr"
+                  >
+                    ▶ {activeTeacher.duration}
+                  </span>
+                </div>
 
-            <div className="flex flex-col gap-2.5">
-              <Link
-                href={`/teachers/${activeTeacher.id}`}
-                className="inline-flex h-[44px] w-full items-center justify-center rounded-full bg-[#3F72AF] text-[14px] font-bold text-white transition-colors hover:bg-[#112D4E]"
-              >
-                عرض ملف {activeTeacher.shortName} الكامل ←
-              </Link>
-              <Link
-                href={`/teachers/${activeTeacher.id}`}
-                className="inline-flex h-[42px] w-full items-center justify-center rounded-full bg-[#EBF3FA] text-[13.5px] font-semibold text-[#112D4E] transition-colors hover:bg-[#DBE2EF]"
-              >
-                {activeTeacher.ctaMessageLabel}
-              </Link>
-            </div>
-          </aside>
+                <h3 className="mb-1 text-[16px] font-bold text-[#112D4E]">
+                  فيديو تعريفي · {activeTeacher.name}
+                </h3>
+                <p className="mb-4 text-[13px] text-[#5A6B82]">
+                  {activeTeacher.previewSubjectLine}
+                </p>
+
+                <div className="flex flex-col gap-2.5">
+                  <Link
+                    href={`/teachers/${encodeURIComponent(activeTeacher.code)}`}
+                    className="inline-flex h-[44px] w-full items-center justify-center rounded-full bg-[#3F72AF] text-[14px] font-bold text-white transition-colors hover:bg-[#112D4E]"
+                  >
+                    عرض ملف {activeTeacher.shortName} الكامل ←
+                  </Link>
+                  <Link
+                    href={
+                      isAuthenticated
+                        ? `/parent/messages?teacher=${encodeURIComponent(activeTeacher.id)}`
+                        : "/login"
+                    }
+                    className="inline-flex h-[42px] w-full items-center justify-center rounded-full bg-[#EBF3FA] text-[13.5px] font-semibold text-[#112D4E] transition-colors hover:bg-[#DBE2EF]"
+                  >
+                    {activeTeacher.ctaMessageLabel}
+                  </Link>
+                </div>
+              </aside>
+            )}
           </div>
         </div>
       </main>
 
       <FooterSection />
 
-      <TeacherVideoModal
-        isOpen={isPlayingPreview}
-        onClose={() => setIsPlayingPreview(false)}
-        teacherName={activeTeacher.name}
-        subjectLine={activeTeacher.previewSubjectLine}
-        duration={activeTeacher.duration}
-        posterSrc={activeTeacher.imageSrc}
-        posterGradient={activeTeacher.gradient}
-      />
+      {activeTeacher && (
+        <TeacherVideoModal
+          isOpen={isPlayingPreview}
+          onClose={() => setIsPlayingPreview(false)}
+          teacherName={activeTeacher.name}
+          subjectLine={activeTeacher.previewSubjectLine}
+          duration={activeTeacher.duration}
+          posterSrc={activeTeacher.imageSrc}
+          posterGradient={activeTeacher.gradient}
+          videoUrl={activeTeacher.introVideoUrl}
+        />
+      )}
     </div>
   );
 }

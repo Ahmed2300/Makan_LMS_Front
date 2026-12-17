@@ -1,7 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/components/shared/NotificationBell";
+import { useRealtimePulse } from "@/hooks/useRealtimePulse";
+import { getAccessToken } from "@/lib/api/client";
+import {
+  getMyTeacherProfile,
+  getTeacherDashboard,
+  type TeacherDashboardPayload,
+} from "@/lib/api/teachers";
+import type { TeacherProfile } from "@/lib/api/types";
 
 interface StudentRow {
   id: string;
@@ -13,44 +23,27 @@ interface StudentRow {
   joinedAt: string;
 }
 
-const MOCK_STUDENTS: StudentRow[] = [
-  {
-    id: "1",
-    name: "يوسف محمود",
-    initials: "يم",
-    avatarBg: "#EDF2F9",
-    code: "STD-0018",
-    grade: "الثالث الثانوي",
-    joinedAt: "14 ديسمبر 2026",
-  },
-  {
-    id: "2",
-    name: "مريم أحمد",
-    initials: "مأ",
-    avatarBg: "#FDF2F6",
-    code: "STD-0015",
-    grade: "الثاني الثانوي",
-    joinedAt: "12 ديسمبر 2026",
-  },
-  {
-    id: "3",
-    name: "عمر خالد",
-    initials: "عخ",
-    avatarBg: "#EEF6F2",
-    code: "STD-0011",
-    grade: "الثالث الإعدادي",
-    joinedAt: "09 ديسمبر 2026",
-  },
-  {
-    id: "4",
-    name: "سلمى طارق",
-    initials: "سط",
-    avatarBg: "#FDF7E6",
-    code: "STD-0007",
-    grade: "الأول الثانوي",
-    joinedAt: "05 ديسمبر 2026",
-  },
-];
+const AVATAR_BG_PALETTE = ["#EDF2F9", "#FDF2F6", "#EEF6F2", "#FDF7E6"];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`;
+  }
+  return name.slice(0, 2) || "ط";
+}
+
+function formatDateAr(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("ar-EG", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    numberingSystem: "latn",
+  }).format(d);
+}
 
 const GRADE_FILTERS = [
   "كل الصفوف",
@@ -118,15 +111,73 @@ function LockIcon() {
 }
 
 export default function TeacherDashboardPage() {
-  const [accountState, setAccountState] = useState<"approved" | "pending">(
-    "approved",
+  const router = useRouter();
+  const [dashboard, setDashboard] = useState<TeacherDashboardPayload | null>(
+    null,
   );
+  const [profile, setProfile] = useState<TeacherProfile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("كل الصفوف");
   const [copiedType, setCopiedType] = useState<"code" | "link" | null>(null);
 
-  const teacherCode = "MK-T001";
-  const inviteLink = `https://makanedu.com/register/student?ref=${teacherCode}`;
+  const load = useCallback(async () => {
+    if (!getAccessToken()) {
+      router.replace("/login");
+      return;
+    }
+    try {
+      const [dash, prof] = await Promise.all([
+        getTeacherDashboard(),
+        getMyTeacherProfile().catch(() => null),
+      ]);
+      setDashboard(dash);
+      setProfile(prof);
+    } catch {
+      router.replace("/login");
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useRealtimePulse({
+    intervalMs: 5000,
+    onPulse: () => {
+      void getTeacherDashboard()
+        .then((dash) => setDashboard(dash))
+        .catch(() => {});
+    },
+  });
+
+  const accountState: "approved" | "pending" =
+    dashboard?.approval_status === "pending_approval" ? "pending" : "approved";
+
+  const teacherName = dashboard?.name ?? profile?.name ?? "أ. مكان";
+  const teacherCode =
+    dashboard?.display_code ?? dashboard?.teacher_code ?? "—";
+  const inviteLink = useMemo(() => {
+    if (teacherCode === "—") return dashboard?.referral_link ?? "";
+    if (typeof window !== "undefined") {
+      return `${window.location.origin}/student/register?ref=${encodeURIComponent(teacherCode)}`;
+    }
+    return dashboard?.referral_link ?? "";
+  }, [teacherCode, dashboard?.referral_link]);
+
+  const studentRows = useMemo<StudentRow[]>(() => {
+    return (dashboard?.students ?? []).map((s, idx) => ({
+      id: s.id,
+      name: s.name,
+      initials: getInitials(s.name),
+      avatarBg: AVATAR_BG_PALETTE[idx % AVATAR_BG_PALETTE.length],
+      code: s.student_code ?? "—",
+      grade: s.grade_level ?? "—",
+      joinedAt: formatDateAr(s.created_at),
+    }));
+  }, [dashboard?.students]);
 
   function handleCopy(text: string, type: "code" | "link") {
     const mark = () => {
@@ -142,7 +193,7 @@ export default function TeacherDashboardPage() {
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return MOCK_STUDENTS.filter((student) => {
+    return studentRows.filter((student) => {
       const matchesGrade =
         selectedGrade === "كل الصفوف" || student.grade === selectedGrade;
       const matchesQuery =
@@ -151,7 +202,29 @@ export default function TeacherDashboardPage() {
         student.code.toLowerCase().includes(q);
       return matchesGrade && matchesQuery;
     });
-  }, [searchQuery, selectedGrade]);
+  }, [studentRows, searchQuery, selectedGrade]);
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center text-sm text-[#5A6B7C]">
+        جاري تحميل لوحة المدرس...
+      </div>
+    );
+  }
+
+  const studentsTotal =
+    dashboard?.students_count ??
+    dashboard?.followers_count ??
+    studentRows.length;
+  const subjectsCount =
+    profile?.subjects?.length ??
+    (dashboard as { subjects_count?: number } | null)?.subjects_count ??
+    0;
+  const subtitleLine =
+    profile?.specialty ||
+    (profile?.subjects?.length
+      ? profile.subjects.map((s) => s.name_ar).join(" · ")
+      : "مدرس معتمد في منصة مكان");
 
   return (
     <div id="teacher-dashboard" className="min-w-0">
@@ -160,40 +233,11 @@ export default function TeacherDashboardPage() {
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-[22px] font-bold leading-[1.3] text-[#112D4E] sm:text-[24px]">
-                أهلاً، أ. منى سعيد
+                أهلاً، {teacherName}
               </h1>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-3">
-              {/* UI Preview Switcher */}
-              <div
-                className="inline-flex items-center gap-1 rounded-full border border-[#DBE2EF] bg-white p-1 text-[12px]"
-                aria-label="معاينة حالة الحساب"
-              >
-                <button
-                  type="button"
-                  onClick={() => setAccountState("approved")}
-                  className={
-                    accountState === "approved"
-                      ? "rounded-full bg-[#112D4E] px-3 py-1 font-semibold text-white transition-colors"
-                      : "rounded-full px-3 py-1 font-medium text-[#52657A] transition-colors hover:text-[#112D4E]"
-                  }
-                >
-                  حساب معتمد
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAccountState("pending")}
-                  className={
-                    accountState === "pending"
-                      ? "rounded-full bg-[#FEF7E6] px-3 py-1 font-semibold text-[#78350F] transition-colors"
-                      : "rounded-full px-3 py-1 font-medium text-[#52657A] transition-colors hover:text-[#112D4E]"
-                  }
-                >
-                  بانتظار الموافقة
-                </button>
-              </div>
-
               {accountState === "pending" && (
                 <span
                   role="status"
@@ -207,31 +251,7 @@ export default function TeacherDashboardPage() {
                 </span>
               )}
 
-              <button
-                type="button"
-                aria-label="الإشعارات"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E8EDF4] bg-white text-[#112D4E] shadow-[0_2px_8px_rgba(17,45,78,0.04)] transition-colors duration-150 hover:bg-[#EEF2F7]"
-              >
-                <span className="relative inline-flex items-center justify-center">
-                  <svg
-                    aria-hidden="true"
-                    className="h-5 w-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.75}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                  </svg>
-                  <span
-                    className="absolute -top-0.5 -right-0.5 box-content h-2 w-2 rounded-full border-2 border-white bg-[#3F72AF]"
-                    aria-hidden="true"
-                  />
-                </span>
-              </button>
+              <NotificationBell />
 
               <Link
                 href="/teacher/profile"
@@ -270,8 +290,8 @@ export default function TeacherDashboardPage() {
                 }}
               >
                 <img
-                  src="/images/teacher_female_vector.png"
-                  alt="أ. منى سعيد"
+                  src={profile?.avatar_url || "/images/teacher_female_vector.png"}
+                  alt={teacherName}
                   className="h-full max-h-[212px] w-full object-cover object-top"
                 />
               </div>
@@ -279,7 +299,7 @@ export default function TeacherDashboardPage() {
               <div className="flex w-full min-w-0 flex-1 flex-col justify-center py-1 text-center sm:text-right">
                 <div className="inline-flex items-center justify-center gap-2 sm:justify-start">
                   <h2 className="text-[21px] font-bold leading-[1.25] text-[#112D4E]">
-                    أ. منى سعيد
+                    {teacherName}
                   </h2>
                   {accountState === "approved" && (
                     <span
@@ -307,7 +327,7 @@ export default function TeacherDashboardPage() {
                 </div>
 
                 <p className="mt-1.5 text-[13px] font-normal leading-[1.5] text-[#5A6B7C]">
-                  اللغة العربية · إعدادي وثانوي · المنهج المصري
+                  {subtitleLine}
                 </p>
 
                 {accountState === "pending" && (
@@ -318,7 +338,11 @@ export default function TeacherDashboardPage() {
 
                 <div className="mt-5 flex items-center justify-center sm:justify-start">
                   <Link
-                    href="/teachers/mona"
+                    href={
+                      teacherCode !== "—"
+                        ? `/teachers/${encodeURIComponent(teacherCode)}`
+                        : "/teacher/profile"
+                    }
                     className={
                       accountState === "approved"
                         ? "inline-flex h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#112D4E] px-5 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#112D4E]/90"
@@ -363,10 +387,10 @@ export default function TeacherDashboardPage() {
                 {accountState === "approved" ? (
                   <div>
                     <p className="text-[23px] font-bold leading-[1.2] tabular-nums text-[#112D4E]">
-                      18 طالب
+                      {studentsTotal} طالب
                     </p>
-                    <p className="mt-1 text-[12px] font-semibold tabular-nums text-[#14532D]">
-                      +4 هذا الأسبوع
+                    <p className="mt-1 text-[12px] font-semibold text-[#14532D]">
+                      مسجلون عبر رابطك
                     </p>
                   </div>
                 ) : (
@@ -376,11 +400,11 @@ export default function TeacherDashboardPage() {
                 )}
               </article>
 
-              {/* 2. Profile Visits */}
+              {/* 2. Subjects Count */}
               <article className="flex flex-col justify-between gap-2 rounded-[20px] border border-[#E2E7F0] bg-white p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[13px] font-semibold text-[#5A6B7C]">
-                    زيارات ملفك في الدليل
+                    حالة الدليل العام
                   </p>
                   {accountState === "approved" ? (
                     <span
@@ -406,11 +430,15 @@ export default function TeacherDashboardPage() {
                 </div>
                 {accountState === "approved" ? (
                   <div>
-                    <p className="text-[23px] font-bold leading-[1.2] tabular-nums text-[#112D4E]">
-                      245 زيارة
+                    <p className="text-[18px] font-bold leading-[1.3] text-[#112D4E]">
+                      {dashboard?.is_public_visible
+                        ? "ظاهر للطلاب"
+                        : "مخفي مؤقتاً"}
                     </p>
-                    <p className="mt-1 text-[12px] font-normal tabular-nums text-[#5A6B7C]">
-                      آخر 30 يوم
+                    <p className="mt-1 text-[12px] font-normal text-[#5A6B7C]">
+                      {subjectsCount === 1
+                        ? "مادة واحدة مفعلة"
+                        : `${subjectsCount} مواد مفعلة`}
                     </p>
                   </div>
                 ) : (
@@ -420,11 +448,11 @@ export default function TeacherDashboardPage() {
                 )}
               </article>
 
-              {/* 3. Video Views */}
+              {/* 3. Video Status */}
               <article className="flex flex-col justify-between gap-2 rounded-[20px] bg-[#EEF6F2] p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[13px] font-semibold text-[#14532D]">
-                    مشاهدات الفيديو التعريفي
+                    الفيديو التعريفي
                   </p>
                   {accountState === "approved" ? (
                     <span
@@ -449,11 +477,13 @@ export default function TeacherDashboardPage() {
                 </div>
                 {accountState === "approved" ? (
                   <div>
-                    <p className="text-[23px] font-bold leading-[1.2] tabular-nums text-[#112D4E]">
-                      112 مشاهدة
+                    <p className="text-[18px] font-bold leading-[1.3] text-[#112D4E]">
+                      {profile?.intro_video?.url ? "مفعّل وجاهز" : "غير مضاف"}
                     </p>
-                    <p className="mt-1 text-[12px] font-normal tabular-nums text-[#14532D]">
-                      آخر 30 يوم
+                    <p className="mt-1 text-[12px] font-normal text-[#14532D]">
+                      {profile?.intro_video?.url
+                        ? "يظهر في دليل المدرسين"
+                        : "أضفه من تعديل الملف"}
                     </p>
                   </div>
                 ) : (
@@ -773,55 +803,13 @@ export default function TeacherDashboardPage() {
                   </table>
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F3F6] pt-4">
-                  <p className="text-[13px] font-normal tabular-nums text-[#5A6B7C]">
-                    عرض 1–{filteredStudents.length} من أصل 18 طالب
-                  </p>
-
-                  <nav
-                    aria-label="ترقيم صفحات الطلاب"
-                    className="flex items-center gap-1.5"
-                  >
-                    <button
-                      type="button"
-                      disabled
-                      aria-label="الصفحة السابقة"
-                      className="inline-flex h-[34px] w-[34px] cursor-not-allowed items-center justify-center rounded-[10px] bg-[#F4F6FA] text-[#5A6B7C]"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        className="h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.75}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      aria-current="page"
-                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[#112D4E] text-[13px] font-bold tabular-nums text-white"
-                    >
-                      1
-                    </button>
-                    <button
-                      type="button"
-                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[10px] border border-[#E2E7F0] bg-white text-[13px] font-medium tabular-nums text-[#112D4E] transition-colors hover:bg-[#EEF2F7]"
-                    >
-                      2
-                    </button>
-                    <button
-                      type="button"
-                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[10px] border border-[#E2E7F0] bg-white text-[13px] font-medium tabular-nums text-[#112D4E] transition-colors hover:bg-[#EEF2F7]"
-                    >
-                      3
-                    </button>
-                  </nav>
-                </div>
+                {filteredStudents.length > 0 && (
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F3F6] pt-4">
+                    <p className="text-[13px] font-normal tabular-nums text-[#5A6B7C]">
+                      عرض 1–{filteredStudents.length} من أصل {studentsTotal} طالب
+                    </p>
+                  </div>
+                )}
               </section>
 
               {/* Upcoming Tools Strip */}

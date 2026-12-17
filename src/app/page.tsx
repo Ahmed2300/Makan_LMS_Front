@@ -7,7 +7,7 @@ export default function HomePage() {
   return (
     <div id="top" className="flex min-h-screen flex-col overflow-x-clip bg-[#F9F7F7] text-[#112D4E]">
       <HeroSection />
-      <main className="flex flex-1 flex-col gap-12 py-8 md:py-12">
+      <main className="relative z-20 flex flex-1 flex-col gap-12 bg-[#F9F7F7] py-8 md:py-12">
         <DirectorySection />
         <GamesAndFeaturesSection />
       </main>

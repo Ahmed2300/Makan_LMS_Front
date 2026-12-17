@@ -17,6 +17,7 @@ export function HeroSection() {
   const heroRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
   const [navElevated, setNavElevated] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { scrollY: globalScrollY } = useScroll();
   useMotionValueEvent(globalScrollY, "change", (latest) => {
@@ -51,20 +52,28 @@ export function HeroSection() {
 
   return (
     <div ref={heroRef} className="relative overflow-hidden bg-[#F9F7F7]">
-      {/* Soft Editorial Cloudy Sky Background */}
+      {/* Cloudy Sky Background */}
       <div
-        className="pointer-events-none absolute inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(ellipse 65% 45% at 50% 0%, #D8E6F5 0%, #DBE2EF 45%, #F9F7F7 100%)",
+            "linear-gradient(180deg, #BCD3EC 0%, #D3E3F4 32%, #E6EEF8 62%, #F4F7FB 100%)",
         }}
       >
         <div
           className="absolute inset-0"
           style={{
-            background:
-              "radial-gradient(ellipse 42% 28% at 86% 8%, rgba(255, 255, 255, 0.72) 0%, rgba(249, 247, 247, 0.25) 55%, rgba(249, 247, 247, 0) 100%), radial-gradient(ellipse 58% 36% at 50% 24%, rgba(255, 255, 255, 0.66) 0%, rgba(249, 247, 247, 0.22) 60%, rgba(249, 247, 247, 0) 100%)",
+            filter: "blur(18px)",
+            background: [
+              "radial-gradient(ellipse 22% 11% at 8% 20%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 26% 12% at 24% 8%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 30% 13% at 52% 14%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 24% 12% at 80% 10%, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 22% 11% at 96% 30%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 28% 12% at 14% 52%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 28% 12% at 88% 56%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 100%)",
+            ].join(", "),
           }}
         />
       </div>
@@ -86,16 +95,55 @@ export function HeroSection() {
         initial={prefersReduced ? { opacity: 0 } : { y: -14, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: prefersReduced ? 0.2 : 0.55, ease: LUXURY_EASE }}
-        className="sticky top-0 z-50 px-4 pt-6 pb-2 md:px-6"
+        className="fixed inset-x-0 top-0 z-50 px-4 pt-4 pb-2 md:px-6 md:pt-5"
       >
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2">
-          <Link
-            href="#top"
-            className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F72AF]"
-            aria-label="منصة مكان التعليمية"
-          >
-            <MakanLogo size="lg" />
-          </Link>
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              aria-label="فتح قائمة التنقل"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              style={elevatedPillStyle}
+              className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[#D5DCE6] bg-white text-[#112D4E] shadow-xs md:hidden"
+            >
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4 sm:h-5 sm:w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {mobileMenuOpen ? (
+                  <>
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </>
+                ) : (
+                  <>
+                    <line x1="4" x2="20" y1="6" y2="6" />
+                    <line x1="4" x2="20" y1="12" y2="12" />
+                    <line x1="4" x2="20" y1="18" y2="18" />
+                  </>
+                )}
+              </svg>
+            </button>
+            <Link
+              href="#top"
+              className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F72AF]"
+              aria-label="منصة مكان التعليمية"
+            >
+              <span className="sm:hidden">
+                <MakanLogo size="sm" />
+              </span>
+              <span className="hidden sm:inline-flex">
+                <MakanLogo size="lg" />
+              </span>
+            </Link>
+          </div>
 
           <nav
             aria-label="التنقل الرئيسي"
@@ -130,26 +178,62 @@ export function HeroSection() {
 
           <div
             style={elevatedPillStyle}
-            className="inline-flex h-[48px] shrink-0 items-center rounded-full border border-[#D5DCE6] bg-white p-1 shadow-[0_8px_24px_rgba(17,45,78,0.05)] transition-all duration-200"
+            className="inline-flex h-[42px] shrink-0 items-center rounded-full border border-[#D5DCE6] bg-white p-1 shadow-[0_8px_24px_rgba(17,45,78,0.05)] transition-all duration-200 sm:h-[48px]"
           >
             <Link
               href="/login"
-              className="inline-flex h-[40px] items-center justify-center whitespace-nowrap px-[14px] text-[14px] font-semibold text-[#112D4E] transition-colors duration-150 hover:text-[#3F72AF] sm:px-[18px]"
+              className="inline-flex h-[34px] items-center justify-center whitespace-nowrap px-2.5 text-[12.5px] font-semibold text-[#112D4E] transition-colors duration-150 hover:text-[#3F72AF] sm:h-[40px] sm:px-[18px] sm:text-[14px]"
             >
               تسجيل الدخول
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-[40px] items-center justify-center whitespace-nowrap rounded-full bg-[#3F72AF] px-[16px] text-[14px] font-bold text-white transition-colors duration-150 hover:bg-[#112D4E] sm:px-[20px]"
+              className="inline-flex h-[34px] items-center justify-center whitespace-nowrap rounded-full bg-[#3F72AF] px-3 text-[12.5px] font-bold text-white transition-colors duration-150 hover:bg-[#112D4E] sm:h-[40px] sm:px-[20px] sm:text-[14px]"
             >
               إنشاء حساب
             </Link>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav
+            aria-label="قائمة الجوال"
+            className="mx-auto mt-2 flex max-w-[1200px] flex-col gap-1 rounded-[20px] border border-[#D5DCE6] bg-white/95 p-3 shadow-[0_14px_32px_rgba(17,45,78,0.10)] backdrop-blur-md md:hidden"
+          >
+            <a
+              href="#directory"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+            >
+              دليل المدرسين
+            </a>
+            <a
+              href="#games"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+            >
+              الألعاب
+            </a>
+            <a
+              href="#features"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+            >
+              المساعد الذكي
+            </a>
+            <a
+              href="#achievements"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+            >
+              إنجازاتنا
+            </a>
+          </nav>
+        )}
       </motion.header>
 
       {/* SECTION 2 — EDITORIAL HERO HEADER & LAYERED 5-CARD SHOWCASE DECK */}
-      <section className="relative z-10 mx-auto w-full max-w-[1260px] px-4 pt-6 pb-0 md:px-6">
+      <section className="relative z-10 mx-auto w-full max-w-[1260px] px-4 pt-[96px] pb-0 md:px-6 md:pt-[104px]">
         <motion.div
           style={
             prefersReduced
@@ -315,15 +399,32 @@ export function HeroSection() {
         }}
       />
 
-      {/* FOREGROUND ATMOSPHERIC BOTTOM MIST FADE */}
+      {/* FOREGROUND CLOUD MIST IN FRONT OF THE DECK */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] h-[88px]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] h-[150px] overflow-hidden"
         aria-hidden="true"
-        style={{
-          background:
-            "linear-gradient(to top, #F9F7F7 0%, rgba(249, 247, 247, 0.72) 35%, rgba(249, 247, 247, 0.22) 70%, rgba(249, 247, 247, 0) 100%)",
-        }}
-      />
+      >
+        <div
+          className="absolute inset-x-[-5%] bottom-[-30px] h-[170px]"
+          style={{
+            filter: "blur(14px)",
+            background: [
+              "radial-gradient(ellipse 22% 55% at 6% 80%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 24% 60% at 26% 85%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 26% 65% at 48% 90%, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 24% 60% at 70% 85%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 100%)",
+              "radial-gradient(ellipse 22% 55% at 94% 80%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 100%)",
+            ].join(", "),
+          }}
+        />
+        <div
+          className="absolute inset-x-0 bottom-0 h-[70px]"
+          style={{
+            background:
+              "linear-gradient(to top, #F9F7F7 0%, rgba(249, 247, 247, 0.7) 45%, rgba(249, 247, 247, 0) 100%)",
+          }}
+        />
+      </div>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { MakanLogo } from "@/components/landing/MakanLogo";
 import { TeacherSidebar } from "@/components/teacher/TeacherSidebar";
+import { RoleGuard } from "@/components/auth/RoleGuard";
 
 interface WhiteboardRect {
   top: number;
@@ -204,20 +205,31 @@ export function TeacherShell({ children }: { children: ReactNode }) {
     </AnimatePresence>
   );
 
+  const isStandaloneAuth =
+    pathname?.startsWith("/teacher/register") ||
+    pathname?.startsWith("/teacher/pending");
+
+  if (isStandaloneAuth) {
+    return <>{children}</>;
+  }
+
   if (isWhiteboard) {
     return (
-      <MotionConfig reducedMotion="user">
-        <TeacherShellContext.Provider
-          value={{ mainRef, scrollTop, openWhiteboardFromRect }}
+      <RoleGuard allowedRoles={["teacher"]} publicExact={["/teacher/register", "/teacher/pending"]}>
+        <MotionConfig reducedMotion="user">
+          <TeacherShellContext.Provider
+            value={{ mainRef, scrollTop, openWhiteboardFromRect }}
         >
           <div className="h-dvh w-full overflow-hidden">{children}</div>
           {expandOverlay}
         </TeacherShellContext.Provider>
       </MotionConfig>
+      </RoleGuard>
     );
   }
 
   return (
+    <RoleGuard allowedRoles={["teacher"]} publicExact={["/teacher/register", "/teacher/pending"]}>
     <MotionConfig reducedMotion="user">
       <TeacherShellContext.Provider
         value={{ mainRef, scrollTop, openWhiteboardFromRect }}
@@ -335,5 +347,6 @@ export function TeacherShell({ children }: { children: ReactNode }) {
         </div>
       </TeacherShellContext.Provider>
     </MotionConfig>
+      </RoleGuard>
   );
 }

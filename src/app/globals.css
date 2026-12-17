@@ -21,7 +21,21 @@ body {
   background-color: #F9F7F7;
   color: #112D4E;
   font-family: "Cairo", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
+}
+
+select {
+  max-width: 100%;
+}
+
+select.appearance-none,
+select[class*="appearance-none"] {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+  line-height: 1.5;
 }
 
 /* Stitch Role Chooser — Editorial Grid Canvas & Cards */

@@ -1,8 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { StudentSidebar } from "@/components/student/StudentSidebar";
+import { NotificationBell } from "@/components/shared/NotificationBell";
+import { getAccessToken } from "@/lib/api/client";
+import {
+  getStudentDashboard,
+  type StudentDashboardPayload,
+} from "@/lib/api/parent";
 
 interface ReminderItem {
   id: string;
@@ -11,34 +18,30 @@ interface ReminderItem {
   done: boolean;
 }
 
-const INITIAL_REMINDERS: ReminderItem[] = [
-  {
-    id: "r1",
-    title: "حل واجب النحو (الصفحة 24)",
-    meta: "اللغة العربية · قبل الساعة 5:00 م",
-    done: false,
-  },
-  {
-    id: "r2",
-    title: "مشاهدة ملخص الوحدة الثالثة",
-    meta: "اللغة العربية · 12 دقيقة",
-    done: false,
-  },
-  {
-    id: "r3",
-    title: "مراجعة تمارين المعادلات",
-    meta: "الرياضيات · مكتمل",
-    done: true,
-  },
-];
+const INITIAL_REMINDERS: ReminderItem[] = [];
 
 export default function StudentDashboardPage() {
+  const router = useRouter();
+  const [data, setData] = useState<StudentDashboardPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [reminders, setReminders] = useState<ReminderItem[]>(INITIAL_REMINDERS);
 
-  const studentCode = "STD-0001";
+  useEffect(() => {
+    if (!getAccessToken()) {
+      router.replace("/login");
+      return;
+    }
+    getStudentDashboard()
+      .then((res) => setData(res))
+      .catch(() => router.replace("/login"))
+      .finally(() => setLoading(false));
+  }, [router]);
+
+  const studentCode = data?.display_code ?? data?.student_code ?? "—";
 
   function handleCopyCode() {
+    if (studentCode === "—") return;
     const mark = () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
@@ -59,6 +62,22 @@ export default function StudentDashboardPage() {
   }
 
   const pendingCount = reminders.filter((r) => !r.done).length;
+  const studentName = data?.name ?? "طالب مكان";
+  const gradeLabel = data?.grade_level || "حساب طالب في منصة مكان";
+  const hasOriginTeacher = Boolean(
+    data?.origin_teacher_id ?? data?.originating_teacher_id,
+  );
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F9F7F7] text-[#112D4E] lg:flex-row">
+        <StudentSidebar />
+        <main className="flex-1 p-8 text-center text-sm text-[#52657A]">
+          جاري تحميل لوحة الطالب...
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F9F7F7] text-[#112D4E] lg:flex-row">
@@ -70,14 +89,13 @@ export default function StudentDashboardPage() {
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-[24px] font-bold leading-[1.3] text-[#112D4E] sm:text-[26px]">
-                أهلاً، يوسف أحمد
+                أهلاً، {studentName}
               </h1>
-              <p className="mt-0.5 text-[14px] text-[#52657A]">
-                الصف الأول الإعدادي · المنهج المصري
-              </p>
+              <p className="mt-0.5 text-[14px] text-[#52657A]">{gradeLabel}</p>
             </div>
 
             <div className="flex shrink-0 items-center gap-3">
+              <NotificationBell />
               <Link
                 href="/teachers"
                 className="inline-flex h-[46px] shrink-0 items-center justify-center gap-3 rounded-full bg-[#112D4E] pr-5 pl-2 text-[14px] font-bold text-white transition-colors hover:bg-[#112D4E]/90"
@@ -116,16 +134,18 @@ export default function StudentDashboardPage() {
 
               <div className="flex w-full min-w-0 flex-1 flex-col justify-center py-1 text-center sm:text-right">
                 <p className="text-[12.5px] font-semibold text-[#5A6B82]">
-                  مدرسك المرتبط
+                  {hasOriginTeacher ? "مدرسك المرتبط" : "دليل المدرسين المعتمدين"}
                 </p>
 
                 <div className="mt-1 inline-flex items-center justify-center gap-2 sm:justify-start">
                   <h2 className="text-[21px] font-bold leading-[1.3] text-[#112D4E]">
-                    أ. منى سعيد
+                    {hasOriginTeacher
+                      ? "تم التسجيل عبر دعوة مدرس"
+                      : "اختر مدرسك في مكان"}
                   </h2>
                   <span
-                    title="مدرس معتمد في مكان"
-                    aria-label="مدرس معتمد"
+                    title="حساب طالب معتمد في مكان"
+                    aria-label="حساب طالب معتمد"
                     className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#3F72AF]"
                   >
                     <svg
@@ -144,15 +164,15 @@ export default function StudentDashboardPage() {
                 </div>
 
                 <p className="mt-1.5 text-[13px] leading-[1.5] text-[#5A6B82]">
-                  اللغة العربية · الصف الأول الإعدادي
+                  {gradeLabel}
                 </p>
 
                 <div className="mt-5 flex items-center justify-center sm:justify-start">
                   <Link
-                    href="/teachers/mona"
+                    href="/teachers"
                     className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full bg-[#112D4E] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#3F72AF]"
                   >
-                    <span>عرض ملف المدرس</span>
+                    <span>استكشف المدرسين</span>
                     <span aria-hidden="true">←</span>
                   </Link>
                 </div>
@@ -186,10 +206,10 @@ export default function StudentDashboardPage() {
                 </div>
                 <div>
                   <p className="text-[22px] font-bold leading-[1.25] tabular-nums text-[#112D4E]">
-                    حصة واحدة
+                    قريباً
                   </p>
-                  <p className="mt-1 text-[12.5px] font-medium tabular-nums text-[#2C5A8F]">
-                    اللغة العربية · 05:00 م
+                  <p className="mt-1 text-[12.5px] font-medium text-[#2C5A8F]">
+                    جدول الحصص المباشرة
                   </p>
                 </div>
               </article>
@@ -217,10 +237,10 @@ export default function StudentDashboardPage() {
                 </div>
                 <div>
                   <p className="text-[20px] font-bold leading-[1.25] text-[#112D4E]">
-                    مرتبط بولي الأمر
+                    جاهز للربط
                   </p>
                   <p className="mt-1 text-[12.5px] font-medium text-[#15803D]">
-                    م. أحمد سعيد
+                    شارك كودك مع ولي أمرك
                   </p>
                 </div>
               </article>
@@ -252,7 +272,9 @@ export default function StudentDashboardPage() {
                     {pendingCount} مهام اليوم
                   </p>
                   <p className="mt-1 text-[12.5px] font-medium text-[#9A4A12]">
-                    واجب النحو · فيديو الوحدة
+                    {pendingCount === 0
+                      ? "لا توجد مهام معلقة"
+                      : "مهامك النشطة اليوم"}
                   </p>
                 </div>
               </article>
@@ -308,49 +330,18 @@ export default function StudentDashboardPage() {
                 <h2 className="text-[18px] font-bold text-[#112D4E]">
                   حصص اليوم والمواعيد
                 </h2>
-                <span className="inline-flex items-center rounded-full bg-[#F4F6FA] px-3 py-1 text-[12.5px] font-semibold tabular-nums text-[#52657A]">
-                  الثلاثاء، 15 ديسمبر
+                <span className="inline-flex items-center rounded-full bg-[#EBF3FA] px-3 py-1 text-[12px] font-semibold text-[#2C5A8F]">
+                  المرحلة الأولى
                 </span>
               </div>
 
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E7F0] bg-[#FAFBFD] p-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-[14.5px] font-bold text-[#112D4E]">
-                      مراجعة النحو والبلاغة · الوحدة الثالثة
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] text-[#5A6B82]">
-                      أ. منى سعيد
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2.5">
-                    <span className="text-[13.5px] font-bold tabular-nums text-[#112D4E]">
-                      05:00 م
-                    </span>
-                    <span className="inline-flex items-center rounded-full bg-[#EBF3FA] px-3 py-1 text-[12px] font-semibold text-[#2C5A8F]">
-                      تبدأ خلال ساعتين
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E7F0] bg-white p-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-[14.5px] font-bold text-[#112D4E]">
-                      تمارين الجبر والمعادلات
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] text-[#5A6B82]">
-                      أ. طارق حسن
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2.5">
-                    <span className="text-[13.5px] font-bold tabular-nums text-[#112D4E]">
-                      06:30 م
-                    </span>
-                    <span className="inline-flex items-center rounded-full bg-[#F4F6FA] px-3 py-1 text-[12px] font-semibold text-[#52657A]">
-                      غداً
-                    </span>
-                  </div>
-                </div>
+              <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD5E1] bg-[#FAFBFD] p-6 text-center">
+                <p className="text-[14.5px] font-bold text-[#112D4E]">
+                  لا توجد حصص مجدولة حالياً
+                </p>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[#5A6B82]">
+                  قريباً — سيتم عرض جدول حصصك المباشرة هنا فور تفعيل نظام الاشتراكات.
+                </p>
               </div>
             </article>
 
@@ -364,8 +355,18 @@ export default function StudentDashboardPage() {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-2.5">
-                {reminders.map((item) => (
+              <div className="flex flex-1 flex-col gap-2.5">
+                {reminders.length === 0 ? (
+                  <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD5E1] bg-[#FAFBFD] p-6 text-center">
+                    <p className="text-[14px] font-bold text-[#112D4E]">
+                      لا توجد تذكيرات حالياً
+                    </p>
+                    <p className="mt-1 text-[12.5px] text-[#5A6B82]">
+                      ستظهر هنا مهامك وتذكيرات المذاكرة اليومية.
+                    </p>
+                  </div>
+                ) : (
+                  reminders.map((item) => (
                   <label
                     key={item.id}
                     className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E8EDF4] bg-[#FAFBFD] p-3.5 transition-colors hover:bg-[#F4F6FA]"
@@ -391,7 +392,8 @@ export default function StudentDashboardPage() {
                       </p>
                     </div>
                   </label>
-                ))}
+                  ))
+                )}
               </div>
             </article>
           </section>

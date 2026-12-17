@@ -110,3 +110,33 @@ export function getSubjects(): Promise<SubjectLookup[]> {
 export function getCurricula(): Promise<CurriculumLookup[]> {
   return apiFetch<CurriculumLookup[]>("/lookups/curricula");
 }
+
+export interface TeacherDashboardStudent {
+  id: string;
+  student_code: string | null;
+  name: string;
+  grade_level: string | null;
+  created_at: string | null;
+}
+
+export interface TeacherDashboardPayload {
+  guard: "teacher";
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  display_code?: string | null;
+  teacher_code?: string | null;
+  approval_status: string;
+  is_public_visible: boolean;
+  referral_code?: string | null;
+  referral_link: string | null;
+  followers_count?: number;
+  students_count?: number;
+  students: TeacherDashboardStudent[];
+  created_at: string | null;
+}
+
+export function getTeacherDashboard(): Promise<TeacherDashboardPayload> {
+  return apiFetch<TeacherDashboardPayload>("/teacher/dashboard");
+}

@@ -60,11 +60,23 @@ interface ImageElement {
 
 type BoardElement = StrokeElement | ShapeElement | TextElement | ImageElement;
 
+interface BoardCard {
+  id: string;
+  title: string;
+  subtitle?: string;
+  x: number;
+  y: number;
+  color: string;
+  variant: "heading" | "card" | "example";
+  hiddenAnswer?: boolean;
+}
+
 interface PageData {
   id: string;
   paperMode: PaperMode;
   elements: BoardElement[];
   redoStack: BoardElement[];
+  cards: BoardCard[];
 }
 
 const INK_COLORS = [
@@ -80,11 +92,61 @@ const STROKE_WIDTH_MAP: Record<StrokeSize, number> = {
   lg: 8,
 };
 
-const INITIAL_PAGES: PageData[] = [
-  { id: "p1", paperMode: "grid", elements: [], redoStack: [] },
-  { id: "p2", paperMode: "grid", elements: [], redoStack: [] },
-  { id: "p3", paperMode: "ruled", elements: [], redoStack: [] },
+const MINDMAP_STARTER_CARDS: BoardCard[] = [
+  {
+    id: "card-head",
+    title: "أنواع الخبر في الجملة الاسمية",
+    x: 260,
+    y: 40,
+    color: "#3F72AF",
+    variant: "heading",
+  },
+  {
+    id: "card-1",
+    title: "خبر مفرد",
+    subtitle: "كلمة واحدة ليست جملة ولا شبه جملة",
+    x: 560,
+    y: 190,
+    color: "#3F72AF",
+    variant: "card",
+  },
+  {
+    id: "card-2",
+    title: "خبر جملة",
+    subtitle: "(اسمية أو فعلية)",
+    x: 310,
+    y: 190,
+    color: "#112D4E",
+    variant: "card",
+  },
+  {
+    id: "card-3",
+    title: "خبر شبه جملة",
+    subtitle: "(جار ومجرور أو ظرف)",
+    x: 60,
+    y: 190,
+    color: "#1E8E5A",
+    variant: "card",
+  },
+  {
+    id: "card-ex",
+    title: "الطالبُ مجتهدٌ",
+    subtitle: "اضغط لإخفاء/إظهار الإجابة",
+    x: 560,
+    y: 330,
+    color: "#E15B78",
+    variant: "example",
+    hiddenAnswer: false,
+  },
 ];
+
+const INITIAL_PAGES: PageData[] = [
+  { id: "p1", paperMode: "grid", elements: [], redoStack: [], cards: MINDMAP_STARTER_CARDS },
+  { id: "p2", paperMode: "grid", elements: [], redoStack: [], cards: [] },
+  { id: "p3", paperMode: "ruled", elements: [], redoStack: [], cards: [] },
+];
+
+const BOARD_STORAGE_KEY = "makan_whiteboard_v2";
 
 export function WhiteboardClient() {
   const [title, setTitle] = useState("حصة النحو — الصف الأول الإعدادي");
@@ -98,16 +160,29 @@ export function WhiteboardClient() {
     "تم الحفظ"
   );
   const [isScreenShare, setIsScreenShare] = useState(false);
-  const [showSampleDiagram, setShowSampleDiagram] = useState(true);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const dragCardRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
 
   const [laserPos, setLaserPos] = useState<Point | null>(null);
   const [activeStroke, setActiveStroke] = useState<StrokeElement | null>(null);
   const [activeShape, setActiveShape] = useState<ShapeElement | null>(null);
   const [pendingTextPos, setPendingTextPos] = useState<Point | null>(null);
   const [pendingTextValue, setPendingTextValue] = useState("");
+  const [hasRestored, setHasRestored] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
+  const textOpenedAtRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const isDrawingRef = useRef(false);
@@ -124,6 +199,48 @@ export function WhiteboardClient() {
     const t = setTimeout(() => setToast(null), 2400);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Restore saved whiteboard state from localStorage
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BOARD_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        title?: string;
+        pages?: PageData[];
+        pageIdx?: number;
+      };
+      if (parsed.title) setTitle(parsed.title);
+      if (Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+        setPages(
+          parsed.pages.map((p) => ({
+            ...p,
+            cards: Array.isArray(p.cards) ? p.cards : [],
+          })),
+        );
+      }
+      if (typeof parsed.pageIdx === "number") {
+        setPageIdx(parsed.pageIdx);
+      }
+    } catch {
+      // ignore corrupted storage
+    } finally {
+      setHasRestored(true);
+    }
+  }, []);
+
+  // Auto-save whiteboard state to localStorage
+  useEffect(() => {
+    if (!hasRestored) return;
+    try {
+      window.localStorage.setItem(
+        BOARD_STORAGE_KEY,
+        JSON.stringify({ title, pages, pageIdx }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [hasRestored, title, pages, pageIdx]);
 
   const markSavedSoon = useCallback(() => {
     setSaveState("جاري الحفظ...");
@@ -264,12 +381,13 @@ export function WhiteboardClient() {
   }, [pageIdx, markSavedSoon]);
 
   const handleClear = useCallback(() => {
-    setShowSampleDiagram(false);
     setPages((prev) =>
       prev.map((p, idx) =>
-        idx === pageIdx ? { ...p, elements: [], redoStack: [] } : p
+        idx === pageIdx ? { ...p, elements: [], redoStack: [], cards: [] } : p
       )
     );
+    setSelectedCardId(null);
+    setEditingCardId(null);
     markSavedSoon();
     showNotice("تم مسح محتوى الصفحة الحالية");
   }, [pageIdx, markSavedSoon, showNotice]);
@@ -362,8 +480,14 @@ export function WhiteboardClient() {
     }
 
     if (activeTool === "text") {
+      e.preventDefault();
+      if (pendingTextPos && pendingTextValue.trim()) {
+        commitPendingText();
+      }
+      textOpenedAtRef.current = Date.now();
       setPendingTextPos(pt);
       setPendingTextValue("");
+      requestAnimationFrame(() => textInputRef.current?.focus());
       return;
     }
 
@@ -509,6 +633,7 @@ export function WhiteboardClient() {
         paperMode: currentPage.paperMode,
         elements: [],
         redoStack: [],
+        cards: [],
       },
     ]);
     setPageIdx(nextIdx);
@@ -679,7 +804,7 @@ export function WhiteboardClient() {
 
             <span className="w-px h-5 bg-[#E8EDF4]" aria-hidden="true" />
 
-            <div className="flex items-center gap-1" role="group" aria-label="نمط الورقة">
+            <div className="relative flex items-center gap-1" role="group" aria-label="نمط الورقة">
               {(
                 [
                   { id: "blank", label: "أبيض" },
@@ -703,6 +828,151 @@ export function WhiteboardClient() {
                   </button>
                 );
               })}
+
+              <span className="mx-1 h-5 w-px bg-[#E8EDF4]" aria-hidden="true" />
+
+              <button
+                type="button"
+                onClick={() => setTemplatesOpen((v) => !v)}
+                className="h-8 px-3 rounded-full text-[12.5px] font-bold bg-[#F4F8FD] text-[#112D4E] hover:bg-[#EBF3FA] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                قوالب الدرس ▾
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const newCard: BoardCard = {
+                    id: `card-${Date.now()}`,
+                    title: "عنوان البطاقة",
+                    subtitle: "انقر مرتين للتعديل",
+                    x: 280,
+                    y: 180,
+                    color: inkColor,
+                    variant: "card",
+                  };
+                  setPages((prev) =>
+                    prev.map((pg, idx) =>
+                      idx === pageIdx
+                        ? { ...pg, cards: [...pg.cards, newCard] }
+                        : pg,
+                    ),
+                  );
+                  setSelectedCardId(newCard.id);
+                  setEditingCardId(newCard.id);
+                  setActiveTool("select");
+                  markSavedSoon();
+                }}
+                className="h-8 px-3 rounded-full text-[12.5px] font-bold bg-[#112D4E] text-white hover:bg-[#193D68] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                + بطاقة
+              </button>
+
+              {templatesOpen && (
+                <div className="absolute left-0 top-11 z-40 w-56 rounded-2xl border border-[#E8EDF4] bg-white p-1.5 shadow-[0_14px_34px_rgba(17,45,78,0.14)]">
+                  {[
+                    {
+                      id: "blank",
+                      label: "سبورة فارغة تماماً",
+                      cards: [] as BoardCard[],
+                    },
+                    {
+                      id: "mindmap",
+                      label: "خريطة ذهنية (3 فروع)",
+                      cards: MINDMAP_STARTER_CARDS.map((c) => ({
+                        ...c,
+                        id: `${c.id}-${Date.now()}`,
+                      })),
+                    },
+                    {
+                      id: "compare",
+                      label: "جدول مقارنة (عمودان)",
+                      cards: [
+                        {
+                          id: `cmp-h-${Date.now()}`,
+                          title: "مقارنة بين مفهومين",
+                          x: 280,
+                          y: 45,
+                          color: "#112D4E",
+                          variant: "heading",
+                        },
+                        {
+                          id: `cmp-1-${Date.now()}`,
+                          title: "المفهوم الأول",
+                          subtitle: "أضف الخصائص والأمثلة هنا",
+                          x: 470,
+                          y: 170,
+                          color: "#3F72AF",
+                          variant: "card",
+                        },
+                        {
+                          id: `cmp-2-${Date.now()}`,
+                          title: "المفهوم الثاني",
+                          subtitle: "أضف الخصائص والأمثلة هنا",
+                          x: 150,
+                          y: 170,
+                          color: "#1E8E5A",
+                          variant: "card",
+                        },
+                      ] as BoardCard[],
+                    },
+                    {
+                      id: "irab",
+                      label: "تحليل وإعراب جملة",
+                      cards: [
+                        {
+                          id: `irab-h-${Date.now()}`,
+                          title: "إعراب الجملة",
+                          x: 310,
+                          y: 45,
+                          color: "#112D4E",
+                          variant: "heading",
+                        },
+                        {
+                          id: `irab-1-${Date.now()}`,
+                          title: "الكلمة الأولى",
+                          subtitle: "مبتدأ مرفوع بالضمة",
+                          x: 500,
+                          y: 190,
+                          color: "#3F72AF",
+                          variant: "example",
+                          hiddenAnswer: true,
+                        },
+                        {
+                          id: `irab-2-${Date.now()}`,
+                          title: "الكلمة الثانية",
+                          subtitle: "خبر مرفوع بالضمة",
+                          x: 180,
+                          y: 190,
+                          color: "#E15B78",
+                          variant: "example",
+                          hiddenAnswer: true,
+                        },
+                      ] as BoardCard[],
+                    },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => {
+                        setPages((prev) =>
+                          prev.map((pg, idx) =>
+                            idx === pageIdx ? { ...pg, cards: tpl.cards } : pg,
+                          ),
+                        );
+                        setSelectedCardId(null);
+                        setEditingCardId(null);
+                        setTemplatesOpen(false);
+                        markSavedSoon();
+                        showNotice(`تم تطبيق قالب: ${tpl.label}`);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold text-[#112D4E] hover:bg-[#F4F8FD]"
+                    >
+                      <span>{tpl.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -770,171 +1040,302 @@ export function WhiteboardClient() {
           className="relative w-full h-full flex items-center justify-center transition-transform duration-150"
           style={{ transform: `scale(${zoom / 100})` }}
         >
-          {/* Starter Arabic Teaching Diagram on Page 1 (from Stitch design) */}
-          {pageIdx === 0 && showSampleDiagram && (
-            <div className="pointer-events-none relative w-full max-w-[920px] flex flex-col items-center">
-              <div className="flex flex-col items-center mb-5">
-                <h1 className="text-[32px] font-extrabold text-[#112D4E] tracking-tight leading-snug text-center">
-                  أنواع الخبر في الجملة الاسمية
-                </h1>
-                <svg
-                  className="w-[340px] h-4 mt-1"
-                  viewBox="0 0 340 16"
-                  fill="none"
-                  aria-hidden="true"
+          {/* Interactive Editable, Draggable Cards & Lesson Templates Layer */}
+          <div
+            onPointerMove={(e) => {
+              const drag = dragCardRef.current;
+              if (!drag) return;
+              const dx = (e.clientX - drag.startX) / (zoom / 100);
+              const dy = (e.clientY - drag.startY) / (zoom / 100);
+              setPages((prev) =>
+                prev.map((pg, idx) =>
+                  idx === pageIdx
+                    ? {
+                        ...pg,
+                        cards: pg.cards.map((c) =>
+                          c.id === drag.id
+                            ? { ...c, x: drag.origX + dx, y: drag.origY + dy }
+                            : c,
+                        ),
+                      }
+                    : pg,
+                ),
+              );
+            }}
+            onPointerUp={() => {
+              if (dragCardRef.current) {
+                dragCardRef.current = null;
+                markSavedSoon();
+              }
+            }}
+            className={`relative w-full max-w-[920px] min-h-[520px] ${
+              activeTool === "select" ? "z-20 pointer-events-auto" : "z-[5] pointer-events-none"
+            }`}
+          >
+            {currentPage.cards.map((card) => {
+              const isSelected = selectedCardId === card.id;
+              const isEditing = editingCardId === card.id;
+
+              return (
+                <div
+                  key={card.id}
+                  onPointerDown={(e) => {
+                    if (activeTool !== "select" || isEditing) return;
+                    e.stopPropagation();
+                    setSelectedCardId(card.id);
+                    dragCardRef.current = {
+                      id: card.id,
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      origX: card.x,
+                      origY: card.y,
+                    };
+                  }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCardId(card.id);
+                    setEditingCardId(card.id);
+                  }}
+                  style={{
+                    left: card.x,
+                    top: card.y,
+                    borderColor: isSelected ? "#3F72AF" : card.color,
+                  }}
+                  className={`pointer-events-auto absolute min-w-[200px] max-w-[340px] rounded-2xl bg-white px-5 py-3.5 shadow-[0_6px_18px_rgba(17,45,78,0.08)] transition-shadow ${
+                    card.variant === "heading"
+                      ? "border-b-4 border-t-0 border-x-0 bg-white/90"
+                      : "border-2"
+                  } ${
+                    isSelected ? "ring-4 ring-[#3F72AF]/20" : ""
+                  } ${activeTool === "select" ? "cursor-move" : ""}`}
                 >
-                  <path
-                    d="M8 10.5C74 5.5 198 4.2 332 9.5"
-                    stroke="#3F72AF"
-                    strokeWidth="3.2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M46 13.5C122 10.2 214 9.8 294 12.2"
-                    stroke="#3F72AF"
-                    strokeOpacity="0.45"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-
-              <svg
-                className="w-[680px] max-w-full h-[96px] -my-1"
-                viewBox="0 0 680 96"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M340 4C340 24 340 32 340 42"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M340 42C418 42 522 44 568 78"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M558 79L570 81L566 69"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M340 42C340 56 340 68 340 80"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M333 72L340 82L347 72"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M340 42C262 42 158 44 112 78"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M114 69L110 81L122 79"
-                  stroke="#3F72AF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-
-              <div className="w-full max-w-[740px] grid grid-cols-1 sm:grid-cols-3 gap-8 items-start mt-1">
-                <div className="flex flex-col items-center">
-                  <div className="w-full py-4 px-5 rounded-2xl bg-white border-2 border-[#3F72AF] text-center shadow-[0_6px_18px_rgba(63,114,175,0.10)]">
-                    <span className="text-[20px] font-bold text-[#112D4E]">
-                      خبر مفرد
-                    </span>
-                  </div>
-                  <svg
-                    className="w-6 h-10 my-1"
-                    viewBox="0 0 24 40"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 4C11.5 16 12.5 24 12 34"
-                      stroke="#5A6B82"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeDasharray="3 4"
-                    />
-                    <path
-                      d="M8 30L12 36L16 30"
-                      stroke="#5A6B82"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <div className="relative inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#F9FBFD] border border-[#E8EDF4]">
-                    <p className="text-[20px] font-bold text-[#112D4E] leading-relaxed whitespace-nowrap">
-                      الطالبُ{" "}
-                      <span
-                        className="inline-block px-2.5 pb-0.5 rounded-md"
-                        style={{
-                          background:
-                            "linear-gradient(104deg, rgba(232, 200, 106, 0.18) 0%, rgba(232, 200, 106, 0.42) 14%, rgba(232, 200, 106, 0.35) 86%, rgba(232, 200, 106, 0.16) 100%)",
-                        }}
+                  {/* Floating Card Toolbar when selected */}
+                  {isSelected && !isScreenShare && (
+                    <div
+                      onPointerDown={(e) => e.stopPropagation()}
+                      className="absolute -top-10 right-0 z-30 flex items-center gap-1.5 rounded-full border border-[#E8EDF4] bg-white px-2.5 py-1 shadow-md"
+                    >
+                      {INK_COLORS.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          title={c.label}
+                          onClick={() => {
+                            setPages((prev) =>
+                              prev.map((pg, idx) =>
+                                idx === pageIdx
+                                  ? {
+                                      ...pg,
+                                      cards: pg.cards.map((item) =>
+                                        item.id === card.id
+                                          ? { ...item, color: c.hex }
+                                          : item,
+                                      ),
+                                    }
+                                  : pg,
+                              ),
+                            );
+                            markSavedSoon();
+                          }}
+                          className="h-4 w-4 rounded-full border border-white shadow-xs"
+                          style={{ backgroundColor: c.hex }}
+                        />
+                      ))}
+                      <span className="h-3.5 w-px bg-[#E2E7F0]" />
+                      <button
+                        type="button"
+                        onClick={() => setEditingCardId(card.id)}
+                        className="px-1.5 text-[11px] font-bold text-[#3F72AF] hover:text-[#112D4E]"
                       >
-                        مجتهدٌ
-                      </span>
-                    </p>
-                    <span
-                      className="w-3.5 h-3.5 rounded-full bg-[#E15B78] shrink-0"
-                      style={{
-                        boxShadow:
-                          "0 0 0 4px rgba(225, 91, 120, 0.22), 0 0 14px 4px rgba(225, 91, 120, 0.45)",
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPages((prev) =>
+                            prev.map((pg, idx) =>
+                              idx === pageIdx
+                                ? {
+                                    ...pg,
+                                    cards: pg.cards.map((item) =>
+                                      item.id === card.id
+                                        ? {
+                                            ...item,
+                                            hiddenAnswer: !item.hiddenAnswer,
+                                          }
+                                        : item,
+                                    ),
+                                  }
+                                : pg,
+                            ),
+                          );
+                          markSavedSoon();
+                        }}
+                        className="px-1.5 text-[11px] font-bold text-[#B45309] hover:text-[#78350F]"
+                      >
+                        {card.hiddenAnswer ? "إظهار" : "إخفاء"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPages((prev) =>
+                            prev.map((pg, idx) =>
+                              idx === pageIdx
+                                ? {
+                                    ...pg,
+                                    cards: pg.cards.filter(
+                                      (item) => item.id !== card.id,
+                                    ),
+                                  }
+                                : pg,
+                            ),
+                          );
+                          setSelectedCardId(null);
+                          setEditingCardId(null);
+                          markSavedSoon();
+                        }}
+                        className="px-1.5 text-[11px] font-bold text-[#E11D48]"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  )}
+
+                  {isEditing ? (
+                    <div
+                      onPointerDown={(e) => e.stopPropagation()}
+                      className="space-y-2"
+                    >
+                      <input
+                        autoFocus
+                        type="text"
+                        dir="rtl"
+                        value={card.title}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPages((prev) =>
+                            prev.map((pg, idx) =>
+                              idx === pageIdx
+                                ? {
+                                    ...pg,
+                                    cards: pg.cards.map((item) =>
+                                      item.id === card.id
+                                        ? { ...item, title: val }
+                                        : item,
+                                    ),
+                                  }
+                                : pg,
+                            ),
+                          );
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            setEditingCardId(null);
+                            markSavedSoon();
+                          }
+                        }}
+                        className="w-full rounded-lg border border-[#3F72AF] bg-[#F8FAFC] px-2.5 py-1 text-[16px] font-bold text-[#112D4E] outline-none"
+                      />
+                      <input
+                        type="text"
+                        dir="rtl"
+                        value={card.subtitle ?? ""}
+                        placeholder="وصف فرعي (اختياري)..."
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPages((prev) =>
+                            prev.map((pg, idx) =>
+                              idx === pageIdx
+                                ? {
+                                    ...pg,
+                                    cards: pg.cards.map((item) =>
+                                      item.id === card.id
+                                        ? { ...item, subtitle: val }
+                                        : item,
+                                    ),
+                                  }
+                                : pg,
+                            ),
+                          );
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            setEditingCardId(null);
+                            markSavedSoon();
+                          }
+                        }}
+                        className="w-full rounded-lg border border-[#E2E7F0] bg-[#F8FAFC] px-2.5 py-1 text-[12.5px] text-[#5A6B82] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCardId(null);
+                          markSavedSoon();
+                        }}
+                        className="rounded-lg bg-[#112D4E] px-3 py-1 text-[11px] font-bold text-white"
+                      >
+                        حفظ
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => {
+                        if (card.hiddenAnswer) {
+                          setPages((prev) =>
+                            prev.map((pg, idx) =>
+                              idx === pageIdx
+                                ? {
+                                    ...pg,
+                                    cards: pg.cards.map((item) =>
+                                      item.id === card.id
+                                        ? { ...item, hiddenAnswer: false }
+                                        : item,
+                                    ),
+                                  }
+                                : pg,
+                            ),
+                          );
+                        }
                       }}
-                    />
-                  </div>
+                      className="text-center"
+                    >
+                      <p
+                        className={`font-bold text-[#112D4E] ${
+                          card.variant === "heading"
+                            ? "text-[24px]"
+                            : "text-[18px]"
+                        } ${card.hiddenAnswer ? "blur-sm select-none" : ""}`}
+                      >
+                        {card.title}
+                      </p>
+                      {card.subtitle && (
+                        <p
+                          className={`mt-1 text-[12.5px] font-semibold text-[#5A6B82] ${
+                            card.hiddenAnswer ? "blur-sm select-none" : ""
+                          }`}
+                        >
+                          {card.subtitle}
+                        </p>
+                      )}
+                      {card.hiddenAnswer && (
+                        <span className="mt-1 inline-block rounded-full bg-[#FEF7E6] px-2.5 py-0.5 text-[10.5px] font-bold text-[#B45309]">
+                          اضغط لإظهار الإجابة
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
+              );
+            })}
+          </div>
 
-                <div className="flex flex-col items-center">
-                  <div className="w-full py-4 px-5 rounded-2xl bg-white border-[1.75px] border-[#CBD5E1] text-center shadow-[0_4px_14px_rgba(17,45,78,0.04)]">
-                    <span className="text-[20px] font-bold text-[#112D4E]">
-                      خبر جملة
-                    </span>
-                  </div>
-                  <p className="mt-3 text-[13.5px] font-semibold text-[#5A6B82]">
-                    (اسمية أو فعلية)
-                  </p>
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <div className="w-full py-4 px-5 rounded-2xl bg-white border-[1.75px] border-[#CBD5E1] text-center shadow-[0_4px_14px_rgba(17,45,78,0.04)]">
-                    <span className="text-[20px] font-bold text-[#112D4E]">
-                      خبر شبه جملة
-                    </span>
-                  </div>
-                  <p className="mt-3 text-[13.5px] font-semibold text-[#5A6B82]">
-                    (جار ومجرور أو ظرف)
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {pageIdx > 0 && currentPage.elements.length === 0 && (
-            <div className="pointer-events-none text-center opacity-50">
+          {currentPage.cards.length === 0 && currentPage.elements.length === 0 && (
+            <div className="pointer-events-none text-center opacity-55">
               <p className="text-[18px] font-bold text-[#5A6B82]">
                 صفحة {pageIdx + 1} جاهزة للرسم والشرح
               </p>
               <p className="text-[13px] text-[#7A8CA3] mt-1">
-                اختر القلم أو أداة النص من الشريط السفلي للبدء
+                اختر القلم، أضف بطاقة (+ بطاقة)، أو اختر قالباً من «قوالب الدرس» بالأعلى
               </p>
             </div>
           )}
@@ -978,20 +1379,27 @@ export function WhiteboardClient() {
         {/* Inline RTL Text Overlay Input */}
         {pendingTextPos && (
           <div
+            onPointerDown={(e) => e.stopPropagation()}
             className="fixed z-30"
             style={{
-              left: pendingTextPos.x * (zoom / 100),
-              top: pendingTextPos.y * (zoom / 100),
-              transform: "translate(-100%, -10%)",
+              left: `clamp(16px, ${pendingTextPos.x * (zoom / 100) - 110}px, calc(100vw - 250px))`,
+              top: `clamp(72px, ${pendingTextPos.y * (zoom / 100) - 20}px, calc(100vh - 120px))`,
             }}
           >
             <input
+              ref={textInputRef}
               autoFocus
               type="text"
               dir="rtl"
               value={pendingTextValue}
               onChange={(e) => setPendingTextValue(e.target.value)}
-              onBlur={commitPendingText}
+              onBlur={() => {
+                if (Date.now() - textOpenedAtRef.current < 180) {
+                  requestAnimationFrame(() => textInputRef.current?.focus());
+                  return;
+                }
+                commitPendingText();
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") commitPendingText();
                 if (e.key === "Escape") {
@@ -1000,7 +1408,7 @@ export function WhiteboardClient() {
                 }
               }}
               placeholder="اكتب النص واضغط Enter..."
-              className="min-w-[220px] rounded-xl border-2 border-[#3F72AF] bg-white px-3 py-1.5 text-[18px] font-bold text-[#112D4E] shadow-lg outline-none"
+              className="min-w-[230px] rounded-xl border-2 border-[#3F72AF] bg-white px-3.5 py-2 text-[18px] font-bold text-[#112D4E] shadow-lg outline-none"
             />
           </div>
         )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { toEmbedVideoUrl } from "@/lib/videoEmbed";
 
 interface TeacherVideoModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface TeacherVideoModalProps {
   duration: string;
   posterSrc: string;
   posterGradient: string;
+  videoUrl?: string | null;
 }
 
 export function TeacherVideoModal({
@@ -20,6 +22,7 @@ export function TeacherVideoModal({
   duration,
   posterSrc,
   posterGradient,
+  videoUrl,
 }: TeacherVideoModalProps) {
   useEffect(() => {
     if (!isOpen) return;
@@ -31,6 +34,8 @@ export function TeacherVideoModal({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const embedUrl = toEmbedVideoUrl(videoUrl);
 
   return (
     <div
@@ -54,6 +59,9 @@ export function TeacherVideoModal({
               <img
                 src={posterSrc}
                 alt={teacherName}
+                onError={(e) => {
+                  e.currentTarget.src = "/images/agent_register_cutout.png";
+                }}
                 className="h-full w-full object-cover object-top"
               />
             </div>
@@ -96,42 +104,49 @@ export function TeacherVideoModal({
           className="relative aspect-video w-full overflow-hidden rounded-[20px]"
           style={{ background: posterGradient }}
         >
-          <img
-            src={posterSrc}
-            alt={`الفيديو التعريفي ${teacherName}`}
-            className="h-full w-full object-cover object-top"
-          />
+          {embedUrl ? (
+            <iframe
+              src={embedUrl}
+              title={`الفيديو التعريفي — ${teacherName}`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          ) : (
+            <>
+              <img
+                src={posterSrc}
+                alt={`الفيديو التعريفي ${teacherName}`}
+                onError={(e) => {
+                  e.currentTarget.src = "/images/agent_register_cutout.png";
+                }}
+                className="h-full w-full object-cover object-top"
+              />
 
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#112D4E]/35 p-6 text-center backdrop-blur-[2px]">
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#112D4E] shadow-xl">
-              <svg
-                aria-hidden="true"
-                className="h-7 w-7 translate-x-[1px]"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <polygon points="6 4 20 12 6 20 6 4" />
-              </svg>
-            </span>
-            <div className="rounded-2xl bg-[#112D4E]/80 px-4 py-2 text-white backdrop-blur-md">
-              <p className="text-[13.5px] font-bold">
-                معاينة الفيديو التعريفي ({duration})
-              </p>
-              <p className="mt-0.5 text-[12px] text-white/80">
-                سيتم تشغيل مشغّل YouTube / Vimeo تلقائياً عند ربط الباك إند.
-              </p>
-            </div>
-          </div>
-
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 bg-[#112D4E]/85 px-4 py-2.5 text-white">
-            <span className="text-[12.5px] font-medium tabular-nums">00:00</span>
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/30">
-              <div className="h-full w-1/3 rounded-full bg-[#E8C86A]" />
-            </div>
-            <span className="text-[12.5px] font-medium tabular-nums">
-              {duration}
-            </span>
-          </div>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#112D4E]/35 p-6 text-center backdrop-blur-[2px]">
+                <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#112D4E] shadow-xl">
+                  <svg
+                    aria-hidden="true"
+                    className="h-7 w-7 translate-x-[1px]"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                </span>
+                <div className="rounded-2xl bg-[#112D4E]/80 px-4 py-2 text-white backdrop-blur-md">
+                  <p className="text-[13.5px] font-bold">
+                    {duration && duration !== "—"
+                      ? `الفيديو التعريفي (${duration})`
+                      : "الفيديو التعريفي"}
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-white/80">
+                    لم يضف المدرس رابط فيديو يوتيوب أو فيميو بعد.
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

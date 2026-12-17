@@ -1,4 +1,5 @@
 import type { ApiEnvelope, AuthTokens } from "./types";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/accessControl";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -31,14 +32,39 @@ export function getAccessToken(): string | null {
   return window.localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+function setTokenCookie(token: string | null): void {
+  if (typeof document === "undefined") return;
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : "";
+  if (!token) {
+    document.cookie = `${ACCESS_TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+    return;
+  }
+  document.cookie = `${ACCESS_TOKEN_COOKIE}=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secure}`;
+}
+
+export function syncTokenCookie(): void {
+  const token = getAccessToken();
+  setTokenCookie(token);
+}
+
 export function setTokens(tokens: AuthTokens | null): void {
   if (typeof window === "undefined") return;
   if (!tokens) {
     window.localStorage.removeItem(ACCESS_TOKEN_KEY);
     window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+    setTokenCookie(null);
     return;
   }
   window.localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
+  setTokenCookie(tokens.access_token);
   if (tokens.refresh_token) {
     window.localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
   }
@@ -110,9 +136,32 @@ export async function apiFetch<T>(
     }
   }
 
-  const payload = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
+  const payload = (await res.json().catch(() => null)) as
+    | (ApiEnvelope<T> & { guard?: string })
+    | null;
 
   if (!res.ok || !payload?.success) {
+    if (
+      typeof window !== "undefined" &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/admin/login") &&
+      !path.startsWith("/auth/refresh")
+    ) {
+      if (res.status === 401) {
+        setTokens(null);
+        window.dispatchEvent(new CustomEvent("makan:auth-invalid"));
+      } else if (
+        res.status === 403 &&
+        payload?.error_code === "ROLE_FORBIDDEN"
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("makan:role-forbidden", {
+            detail: { guard: payload?.guard ?? null },
+          }),
+        );
+      }
+    }
+
     throw new ApiError(
       payload?.message ?? "حدث خطأ غير متوقع في الاتصال بالخادم.",
       res.status,

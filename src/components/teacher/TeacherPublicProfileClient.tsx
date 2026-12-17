@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MakanLogo } from "@/components/landing/MakanLogo";
 import { FooterSection } from "@/components/landing/FooterSection";
+import { VideoThumbnailImg } from "@/components/shared/VideoThumbnailImg";
 import { TeacherVideoModal } from "@/components/teacher/TeacherVideoModal";
+import { getAccessToken, setTokens } from "@/lib/api/client";
+import { getMe } from "@/lib/api/auth";
 
 export interface TeacherPackageOption {
   id: string;
@@ -20,11 +23,13 @@ export interface TeacherPublicData {
   roleSubtitle: string;
   avatarSrc: string;
   avatarGradient: string;
+  coverUrl?: string | null;
   coverGradient: string;
   curriculaChip: string;
   stagesChip: string;
   languageChip: string;
   videoDuration: string;
+  videoUrl?: string | null;
   bio: string;
   subjectsTile: string;
   curriculaTile: string;
@@ -92,10 +97,26 @@ function TeachingIcon({ icon }: { icon: "screen" | "file" | "shield" }) {
 
 export function TeacherPublicProfileClient({
   teacher,
+  priceHidden = false,
 }: {
   teacher: TeacherPublicData;
+  priceHidden?: boolean;
 }) {
-  const [viewMode, setViewMode] = useState<"visitor" | "logged_in">("visitor");
+  const [viewMode, setViewMode] = useState<"visitor" | "logged_in">(
+    priceHidden ? "visitor" : "logged_in",
+  );
+
+  useEffect(() => {
+    if (priceHidden || !getAccessToken()) {
+      setViewMode("visitor");
+      return;
+    }
+    getMe()
+      .then(() => setViewMode("logged_in"))
+      .catch(() => {
+        setViewMode("visitor");
+      });
+  }, [priceHidden]);
   const [selectedPackageId, setSelectedPackageId] = useState(
     teacher.packages[0]?.id ?? "",
   );
@@ -177,18 +198,37 @@ export function TeacherPublicProfileClient({
           </nav>
 
           <div className="inline-flex h-[50px] shrink-0 items-center rounded-full border border-[#112D4E]/[0.06] bg-white p-[5px] shadow-[0_8px_24px_rgba(17,45,78,0.05)]">
-            <Link
-              href="/login"
-              className="inline-flex h-[40px] items-center justify-center px-4 text-[14px] font-semibold whitespace-nowrap text-[#112D4E] transition-colors hover:text-[#3F72AF]"
-            >
-              تسجيل الدخول
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#3F72AF] px-5 text-[14px] font-bold whitespace-nowrap text-white transition-colors hover:bg-[#112D4E]"
-            >
-              إنشاء حساب
-            </Link>
+            {viewMode === "logged_in" ? (
+              <>
+                <Link
+                  href="/notifications"
+                  className="inline-flex h-[40px] items-center justify-center px-4 text-[14px] font-semibold whitespace-nowrap text-[#112D4E] transition-colors hover:text-[#3F72AF]"
+                >
+                  الإشعارات
+                </Link>
+                <Link
+                  href="/teachers"
+                  className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#3F72AF] px-5 text-[14px] font-bold whitespace-nowrap text-white transition-colors hover:bg-[#112D4E]"
+                >
+                  دليل المدرسين
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex h-[40px] items-center justify-center px-4 text-[14px] font-semibold whitespace-nowrap text-[#112D4E] transition-colors hover:text-[#3F72AF]"
+                >
+                  تسجيل الدخول
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#3F72AF] px-5 text-[14px] font-bold whitespace-nowrap text-white transition-colors hover:bg-[#112D4E]"
+                >
+                  إنشاء حساب
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -202,42 +242,13 @@ export function TeacherPublicProfileClient({
                 الرئيسية
               </Link>
               <span className="mx-1.5">/</span>
-              <Link href="/#directory" className="hover:text-[#112D4E]">
+              <Link href="/teachers" className="hover:text-[#112D4E]">
                 دليل المدرسين
               </Link>
               <span className="mx-1.5">/</span>
               <span className="font-semibold text-[#112D4E]">{teacher.name}</span>
             </p>
           </nav>
-
-          {/* Local UI Preview Switcher (Visitor vs Logged-In) */}
-          <div
-            className="inline-flex items-center gap-1 rounded-full border border-[#DBE2EF] bg-white p-1 text-[12px]"
-            aria-label="معاينة حالة العرض"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("visitor")}
-              className={
-                viewMode === "visitor"
-                  ? "rounded-full bg-[#112D4E] px-3 py-1 font-semibold text-white transition-colors"
-                  : "rounded-full px-3 py-1 font-medium text-[#52657A] transition-colors hover:text-[#112D4E]"
-              }
-            >
-              عرض الزائر
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("logged_in")}
-              className={
-                viewMode === "logged_in"
-                  ? "rounded-full bg-[#3F72AF] px-3 py-1 font-semibold text-white transition-colors"
-                  : "rounded-full px-3 py-1 font-medium text-[#52657A] transition-colors hover:text-[#112D4E]"
-              }
-            >
-              عرض المسجّل
-            </button>
-          </div>
         </div>
 
         {/* Editorial Profile Hero Card */}
@@ -248,27 +259,37 @@ export function TeacherPublicProfileClient({
           {/* Editorial Cover Banner */}
           <div
             className="relative h-[148px] w-full overflow-hidden"
-            style={{ background: teacher.coverGradient }}
+            style={{
+              background: teacher.coverUrl ? "#EBF3FA" : teacher.coverGradient,
+            }}
           >
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 h-full w-auto text-[#112D4E] opacity-[0.08]"
-              viewBox="0 0 360 148"
-              fill="none"
-            >
-              <path
-                d="M-20 132 C 40 90, 95 72, 165 82 C 215 89, 255 112, 305 138"
-                stroke="currentColor"
-                strokeWidth="1.25"
+            {teacher.coverUrl ? (
+              <img
+                src={teacher.coverUrl}
+                alt={`غلاف ${teacher.name}`}
+                className="h-full w-full object-cover"
               />
-              <path
-                d="M-10 108 C 55 58, 125 42, 200 58 C 245 68, 280 90, 325 118"
-                stroke="currentColor"
-                strokeWidth="1.25"
-              />
-              <circle cx="48" cy="36" r="88" stroke="currentColor" strokeWidth="1" />
-              <circle cx="104" cy="18" r="56" stroke="currentColor" strokeWidth="1" />
-            </svg>
+            ) : (
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-full w-auto text-[#112D4E] opacity-[0.08]"
+                viewBox="0 0 360 148"
+                fill="none"
+              >
+                <path
+                  d="M-20 132 C 40 90, 95 72, 165 82 C 215 89, 255 112, 305 138"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M-10 108 C 55 58, 125 42, 200 58 C 245 68, 280 90, 325 118"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+                <circle cx="48" cy="36" r="88" stroke="currentColor" strokeWidth="1" />
+                <circle cx="104" cy="18" r="56" stroke="currentColor" strokeWidth="1" />
+              </svg>
+            )}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white to-transparent"
@@ -285,6 +306,9 @@ export function TeacherPublicProfileClient({
                 <img
                   src={teacher.avatarSrc}
                   alt={teacher.name}
+                  onError={(e) => {
+                    e.currentTarget.src = "/images/agent_register_cutout.png";
+                  }}
                   className="h-full w-full object-cover object-top"
                 />
               </div>
@@ -388,7 +412,11 @@ export function TeacherPublicProfileClient({
                   الفيديو التعريفي
                 </h2>
                 <span className="text-[12.5px] font-medium tabular-nums text-[#52657A]">
-                  {teacher.videoDuration} دقيقة
+                  {teacher.videoDuration === "فيديو تعريفي"
+                    ? "فيديو تعريفي"
+                    : teacher.videoDuration !== "—"
+                      ? `${teacher.videoDuration} دقيقة`
+                      : "غير متاح"}
                 </span>
               </div>
 
@@ -396,10 +424,11 @@ export function TeacherPublicProfileClient({
                 className="relative aspect-video w-full overflow-hidden rounded-[18px]"
                 style={{ background: teacher.avatarGradient }}
               >
-                <img
-                  src={teacher.avatarSrc}
+                <VideoThumbnailImg
+                  videoUrl={teacher.videoUrl}
+                  fallbackSrc={teacher.avatarSrc}
                   alt={`الفيديو التعريفي ${teacher.name}`}
-                  className="block h-full w-full object-cover object-top"
+                  className="block h-full w-full object-cover object-center"
                 />
 
                 <div className="absolute inset-0 flex items-center justify-center bg-[#112D4E]/10">
@@ -659,44 +688,50 @@ export function TeacherPublicProfileClient({
                     role="radiogroup"
                     aria-label="اختر باقة الحصص"
                   >
-                    {teacher.packages.map((pkg) => {
-                      const selected = selectedPackageId === pkg.id;
-                      return (
-                        <button
-                          key={pkg.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          onClick={() => setSelectedPackageId(pkg.id)}
-                          className={
-                            selected
-                              ? "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-[#3F72AF] bg-[#F4F8FD] px-4 py-3.5 text-right transition-colors"
-                              : "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-[#E8EDF4] bg-[#F4F6FA] px-4 py-3.5 text-right transition-colors hover:border-[#3F72AF]/40"
-                          }
-                        >
-                          <div className="flex min-w-0 items-start gap-2.5">
-                            <span
-                              className={
-                                selected
-                                  ? "mt-1 h-4 w-4 shrink-0 rounded-full border-[5px] border-[#3F72AF] bg-white"
-                                  : "mt-1 h-4 w-4 shrink-0 rounded-full border-[1.5px] border-[#CBD5E1] bg-white"
-                              }
-                            />
-                            <div className="flex min-w-0 flex-col">
-                              <span className="text-[14px] font-bold leading-[1.4] text-[#112D4E]">
-                                {pkg.title}
-                              </span>
-                              <span className="mt-0.5 text-[12px] font-normal tabular-nums text-[#5A6B82]">
-                                {pkg.perLessonText}
-                              </span>
+                    {teacher.packages.length === 0 ? (
+                      <div className="rounded-[14px] border border-[#E8EDF4] bg-[#F4F6FA] px-4 py-3 text-center text-[13px] font-medium text-[#5A6B82]">
+                        لم يحدد المدرس باقات حصص بعد.
+                      </div>
+                    ) : (
+                      teacher.packages.map((pkg) => {
+                        const selected = selectedPackageId === pkg.id;
+                        return (
+                          <button
+                            key={pkg.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => setSelectedPackageId(pkg.id)}
+                            className={
+                              selected
+                                ? "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-[#3F72AF] bg-[#F4F8FD] px-4 py-3.5 text-right transition-colors"
+                                : "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-[#E8EDF4] bg-[#F4F6FA] px-4 py-3.5 text-right transition-colors hover:border-[#3F72AF]/40"
+                            }
+                          >
+                            <div className="flex min-w-0 items-start gap-2.5">
+                              <span
+                                className={
+                                  selected
+                                    ? "mt-1 h-4 w-4 shrink-0 rounded-full border-[5px] border-[#3F72AF] bg-white"
+                                    : "mt-1 h-4 w-4 shrink-0 rounded-full border-[1.5px] border-[#CBD5E1] bg-white"
+                                }
+                              />
+                              <div className="flex min-w-0 flex-col">
+                                <span className="text-[14px] font-bold leading-[1.4] text-[#112D4E]">
+                                  {pkg.title}
+                                </span>
+                                <span className="mt-0.5 text-[12px] font-normal tabular-nums text-[#5A6B82]">
+                                  {pkg.perLessonText}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                          <span className="shrink-0 text-[18px] font-bold tabular-nums text-[#112D4E]">
-                            {pkg.totalPriceText}
-                          </span>
-                        </button>
-                      );
-                    })}
+                            <span className="shrink-0 text-[18px] font-bold tabular-nums text-[#112D4E]">
+                              {pkg.totalPriceText}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
 
                   <div className="mt-3 flex items-center gap-2 text-[#5A6B82]">
@@ -721,16 +756,20 @@ export function TeacherPublicProfileClient({
                   </div>
 
                   <div className="mt-4 flex flex-col gap-[10px]">
-                    <Link
-                      href="/checkout"
-                      className="inline-flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#112D4E] text-[14px] font-bold text-white transition-colors hover:bg-[#193d68]"
-                    >
-                      <span>اشترك في باقة 4 حصص</span>
-                      <span aria-hidden="true">←</span>
-                    </Link>
+                    <div className="rounded-[14px] border border-[#DBE2EF] bg-[#F4F8FD] p-3.5 text-center">
+                      <p className="text-[12.5px] font-bold text-[#112D4E]">
+                        قريباً — يتم تجهيز نظام الاشتراك والدفع الإلكتروني
+                      </p>
+                      <Link
+                        href="/notifications"
+                        className="mt-1 inline-block text-[12px] font-semibold text-[#3F72AF] hover:underline"
+                      >
+                        تواصل مع فريق مكان ←
+                      </Link>
+                    </div>
 
-                    <button
-                      type="button"
+                    <Link
+                      href={`/parent/messages?teacher=${encodeURIComponent(teacher.id)}`}
                       className="inline-flex h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D8E6F5] bg-[#EBF3FA] text-[13.5px] font-bold text-[#112D4E] transition-colors hover:bg-[#DFECF8]"
                     >
                       <svg
@@ -746,7 +785,7 @@ export function TeacherPublicProfileClient({
                         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
                       </svg>
                       <span>إرسال رسالة للمعلم</span>
-                    </button>
+                    </Link>
                   </div>
 
                   <ul className="mt-4 flex flex-col gap-1.5 border-t border-[#F0F3F8] pt-3 text-[12px] leading-[1.5] text-[#5A6B82]">
@@ -833,6 +872,7 @@ export function TeacherPublicProfileClient({
         duration={teacher.videoDuration}
         posterSrc={teacher.avatarSrc}
         posterGradient={teacher.avatarGradient}
+        videoUrl={teacher.videoUrl}
       />
     </div>
   );

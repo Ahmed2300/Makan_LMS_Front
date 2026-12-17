@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MakanLogo } from "@/components/landing/MakanLogo";
+import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
+import { useLogout } from "@/hooks/useLogout";
 
 interface NavItem {
   href: string;
@@ -89,6 +91,7 @@ function NavIcon({ icon, active }: { icon: NavItem["icon"]; active: boolean }) {
 
 export function StudentSidebar() {
   const pathname = usePathname();
+  const logoutFlow = useLogout();
 
   return (
     <aside className="flex min-h-0 w-full shrink-0 flex-col justify-between border-b border-[#112D4E]/[0.06] bg-white px-5 py-6 lg:min-h-screen lg:w-[240px] lg:border-b-0 lg:border-l">
@@ -151,9 +154,10 @@ export function StudentSidebar() {
             <span>الإعدادات</span>
           </Link>
 
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[#5A6B82] transition-colors duration-150 hover:text-[#112D4E]"
+          <button
+            type="button"
+            onClick={logoutFlow.openDialog}
+            className="inline-flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-right text-[13px] font-medium text-[#5A6B82] transition-colors duration-150 hover:bg-[#FDF2F5] hover:text-[#BE123C]"
           >
             <svg
               aria-hidden="true"
@@ -170,9 +174,17 @@ export function StudentSidebar() {
               <line x1="21" x2="9" y1="12" y2="12" />
             </svg>
             <span>تسجيل الخروج</span>
-          </Link>
+          </button>
         </div>
       </div>
+
+      <LogoutConfirmDialog
+        isOpen={logoutFlow.isOpen}
+        isLoading={logoutFlow.isLoggingOut}
+        error={logoutFlow.error}
+        onConfirm={() => void logoutFlow.confirmLogout()}
+        onCancel={logoutFlow.closeDialog}
+      />
     </aside>
   );
 }
