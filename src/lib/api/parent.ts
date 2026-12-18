@@ -55,6 +55,11 @@ export interface StudentDashboardPayload {
   origin_teacher_id?: string | null;
   originating_teacher_id?: string | null;
   must_change_password: boolean;
+  linked_parents?: Array<{
+    id: string;
+    name: string;
+    parent_code: string | null;
+  }>;
 }
 
 export function getParentDashboard(): Promise<ParentDashboardPayload> {
