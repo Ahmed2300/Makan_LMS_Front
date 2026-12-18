@@ -54,6 +54,7 @@ export interface AdminUserRecord {
   teacher_code?: string | null;
   student_code?: string | null;
   parent_code?: string | null;
+  display_code?: string | null;
   specialty?: string | null;
   is_public_visible?: boolean;
   created_at?: string | null;
@@ -369,14 +370,22 @@ export function downloadAuditLogsCsv(
   URL.revokeObjectURL(url);
 }
 
+export type AdminRbacRole =
+  | "super_admin"
+  | "operations_manager"
+  | "support_agent"
+  | "moderator"
+  | "support";
+
 export interface AdminAccountRecord {
   id: string;
   guard: "admin";
   name: string;
   email_normalized: string;
   phone_e164: string;
-  rbac_role: "super_admin" | "moderator" | "support";
+  rbac_role: AdminRbacRole;
   is_active: boolean;
+  approval_status?: string;
   created_at?: string | null;
 }
 
@@ -385,7 +394,18 @@ export interface CreateAdminPayload {
   email: string;
   phone: string;
   password: string;
-  rbac_role?: "super_admin" | "moderator" | "support";
+  rbac_role?: AdminRbacRole;
+}
+
+export interface CreatePlatformUserPayload {
+  guard: "agent" | "teacher" | "parent" | "student";
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  grade_level?: string;
+  specialty?: string;
+  auto_approve?: boolean;
 }
 
 export function listAdmins(): Promise<AdminAccountRecord[]> {
@@ -396,6 +416,28 @@ export function createAdmin(
   payload: CreateAdminPayload,
 ): Promise<AdminAccountRecord> {
   return apiFetch<AdminAccountRecord>("/admin/admins", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function syncAdminRoles(
+  adminId: string,
+  roles: string[],
+): Promise<{ admin_id: string; roles: string[] }> {
+  return apiFetch<{ admin_id: string; roles: string[] }>(
+    `/admin/admins/${encodeURIComponent(adminId)}/roles`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ roles }),
+    },
+  );
+}
+
+export function createPlatformUser(
+  payload: CreatePlatformUserPayload,
+): Promise<AdminUserRecord> {
+  return apiFetch<AdminUserRecord>("/admin/users", {
     method: "POST",
     body: JSON.stringify(payload),
   });

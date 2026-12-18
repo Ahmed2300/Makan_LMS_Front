@@ -237,10 +237,14 @@ export default function StudentDashboardPage() {
                 </div>
                 <div>
                   <p className="text-[20px] font-bold leading-[1.25] text-[#112D4E]">
-                    جاهز للربط
+                    {data?.linked_parents && data.linked_parents.length > 0
+                      ? "مرتبط بولي الأمر"
+                      : "جاهز للربط"}
                   </p>
                   <p className="mt-1 text-[12.5px] font-medium text-[#15803D]">
-                    شارك كودك مع ولي أمرك
+                    {data?.linked_parents && data.linked_parents.length > 0
+                      ? data.linked_parents[0].name
+                      : "شارك كودك مع ولي أمرك"}
                   </p>
                 </div>
               </article>

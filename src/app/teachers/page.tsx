@@ -8,8 +8,16 @@ import { VideoThumbnailImg } from "@/components/shared/VideoThumbnailImg";
 import { TeacherVideoModal } from "@/components/teacher/TeacherVideoModal";
 import { getAccessToken, setTokens } from "@/lib/api/client";
 import { getMe } from "@/lib/api/auth";
-import { getDirectoryTeachers } from "@/lib/api/teachers";
-import type { TeacherProfile } from "@/lib/api/types";
+import {
+  getCurricula,
+  getDirectoryTeachers,
+  getSubjects,
+} from "@/lib/api/teachers";
+import type {
+  CurriculumLookup,
+  SubjectLookup,
+  TeacherProfile,
+} from "@/lib/api/types";
 import { getTeacherDefaultVisual } from "@/lib/teacherVisuals";
 
 interface DirectoryTeacher {
@@ -83,6 +91,8 @@ function mapTeacherToDirectory(t: TeacherProfile): DirectoryTeacher {
 
 export default function TeachersDirectoryPage() {
   const [teachersList, setTeachersList] = useState<DirectoryTeacher[]>([]);
+  const [subjectOptions, setSubjectOptions] = useState<SubjectLookup[]>([]);
+  const [curriculumOptions, setCurriculumOptions] = useState<CurriculumLookup[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -113,6 +123,13 @@ export default function TeachersDirectoryPage() {
     } else {
       setIsAuthenticated(false);
     }
+
+    getSubjects()
+      .then((res) => setSubjectOptions(Array.isArray(res) ? res : []))
+      .catch(() => {});
+    getCurricula()
+      .then((res) => setCurriculumOptions(Array.isArray(res) ? res : []))
+      .catch(() => {});
 
     getDirectoryTeachers()
       .then((res) => {
@@ -287,7 +304,7 @@ export default function TeachersDirectoryPage() {
 
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden h-[50px] items-center gap-6 rounded-full border border-[#112D4E]/[0.06] bg-white px-5 py-2 shadow-[0_10px_28px_rgba(17,45,78,0.05)] md:inline-flex"
+            className="hidden h-[50px] items-center gap-6 rounded-full border border-[#112D4E]/[0.06] bg-white px-5 py-2 shadow-[0_10px_28px_rgba(17,45,78,0.05)] lg:inline-flex"
           >
             <Link
               href="/teachers"
@@ -370,8 +387,8 @@ export default function TeachersDirectoryPage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="mb-4 grid grid-cols-1 items-center gap-2.5 rounded-[20px] border border-[#E2E7F0] bg-white p-2.5 md:grid-cols-12">
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-3">
+        <div className="mb-4 grid grid-cols-1 items-center gap-2.5 rounded-[20px] border border-[#E2E7F0] bg-white p-2.5 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] sm:col-span-2 lg:col-span-3">
             <svg
               aria-hidden="true"
               className="pointer-events-none absolute right-3 h-4 w-4 text-[#4B607F]"
@@ -395,7 +412,7 @@ export default function TeachersDirectoryPage() {
             />
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="المادة"
               value={subjectFilter}
@@ -403,10 +420,21 @@ export default function TeachersDirectoryPage() {
               className="w-full appearance-none border-0 bg-transparent py-2.5 pr-3.5 pl-8 text-[13px] font-semibold text-[#112D4E] focus:outline-none"
             >
               <option value="الكل">المادة: الكل</option>
-              <option value="الرياضيات">الرياضيات</option>
-              <option value="اللغة العربية">اللغة العربية</option>
-              <option value="العلوم">العلوم</option>
-              <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+              {subjectOptions.length > 0 ? (
+                subjectOptions.map((s) => (
+                  <option key={s.id} value={s.name_ar}>
+                    {s.name_ar}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="الرياضيات">الرياضيات</option>
+                  <option value="اللغة العربية">اللغة العربية</option>
+                  <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+                  <option value="الفيزياء">الفيزياء</option>
+                  <option value="الكيمياء">الكيمياء</option>
+                </>
+              )}
             </select>
             <svg
               aria-hidden="true"
@@ -422,7 +450,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="المنهج"
               value={curriculumFilter}
@@ -430,8 +458,20 @@ export default function TeachersDirectoryPage() {
               className="w-full appearance-none border-0 bg-transparent py-2.5 pr-3.5 pl-8 text-[13px] font-semibold text-[#112D4E] focus:outline-none"
             >
               <option value="الكل">المنهج: الكل</option>
-              <option value="المنهج المصري">المنهج المصري</option>
-              <option value="المنهج السعودي">المنهج السعودي</option>
+              {curriculumOptions.length > 0 ? (
+                curriculumOptions.map((c) => (
+                  <option key={c.id} value={c.name_ar}>
+                    {c.name_ar}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="المنهج المصري">المنهج المصري</option>
+                  <option value="IGCSE البريطاني">IGCSE البريطاني</option>
+                  <option value="الدبلومة الأمريكية">الدبلومة الأمريكية</option>
+                  <option value="المنهج السعودي">المنهج السعودي</option>
+                </>
+              )}
             </select>
             <svg
               aria-hidden="true"
@@ -447,7 +487,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="المرحلة"
               value={stageFilter}
@@ -473,7 +513,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="لغة التدريس"
               value={languageFilter}
@@ -498,7 +538,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="md:col-span-1">
+          <div className="sm:col-span-2 lg:col-span-1">
             <button
               type="button"
               onClick={() => {
@@ -507,6 +547,7 @@ export default function TeachersDirectoryPage() {
                 setCurriculumFilter("الكل");
                 setStageFilter("الكل");
                 setLanguageFilter("الكل");
+                setSortBy("top_rated");
               }}
               title="إعادة ضبط الفلاتر"
               className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#112D4E] px-3 py-2.5 text-[12.5px] font-semibold text-white transition-colors duration-150 hover:bg-[#3F72AF]"

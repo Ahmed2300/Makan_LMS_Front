@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { TeacherToolTopBar } from "@/components/teacher/tools/TeacherToolTopBar";
+import { getMyTeacherProfile } from "@/lib/api/teachers";
+import { apiFetch } from "@/lib/api/client";
+import type { TeacherProfile } from "@/lib/api/types";
+import { getTeacherDefaultVisual } from "@/lib/teacherVisuals";
 
 type FormatKey = "story" | "square" | "print";
 type ThemeKey = "sky" | "rose" | "mint" | "peach" | "navy";
@@ -62,6 +67,36 @@ export function MarketingStudioClient() {
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [profile, setProfile] = useState<TeacherProfile | null>(null);
+  const [referralCode, setReferralCode] = useState<string>("");
+  const [referralLink, setReferralLink] = useState<string>("");
+  const [profileLoading, setProfileLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      getMyTeacherProfile(),
+      apiFetch<{ code?: string; teacher_code?: string; referral_url?: string; referral_link?: string }>("/me/referral-info"),
+    ]).then(([profRes, refRes]) => {
+      if (!active) return;
+      const p = profRes.status === "fulfilled" ? profRes.value : null;
+      const r = refRes.status === "fulfilled" ? refRes.value : null;
+      setProfile(p);
+      const code = r?.code || r?.teacher_code || p?.teacher_code || "";
+      setReferralCode(code);
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "https://makanedu.com";
+      const link =
+        r?.referral_url ||
+        r?.referral_link ||
+        (code ? `${origin}/student/register?ref=${encodeURIComponent(code)}` : "");
+      setReferralLink(link);
+      setProfileLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -70,8 +105,20 @@ export function MarketingStudioClient() {
   }, [toast]);
 
   const activeTheme = THEMES[themeKey];
-  const captionText =
-    "أهلاً بأولياء الأمور الكرام، يمكنكم الآن حجز حصص اللغة العربية ومتابعة التقييمات عبر صفحتي الرسمية على منصة مكان.";
+  const teacherName = profile?.name?.trim() || "حسابك التعليمي";
+  const subjectNames =
+    profile?.subjects?.map((s) => s.name_ar).filter(Boolean).join(" · ") ||
+    profile?.specialty ||
+    "";
+  const isProfileIncomplete = !profileLoading && (!profile?.name || !subjectNames || !referralCode);
+  const displayLink = referralLink
+    ? referralLink.replace(/^https?:\/\//, "")
+    : "أكمل ملفك الشخصي لتوليد رابط الإحالة";
+  const avatarSrc =
+    profile?.avatar_url || getTeacherDefaultVisual(profile).avatarSrc;
+  const captionText = subjectNames
+    ? `أهلاً بأولياء الأمور الكرام، يمكنكم الآن متابعة حصص ${subjectNames} مع ${teacherName} والتسجيل عبر صفحتي الرسمية على منصة مكان${referralLink ? `: ${referralLink}` : "."}`
+    : `أهلاً بأولياء الأمور الكرام، يمكنكم الآن التسجيل ومتابعة الحصص مع ${teacherName} عبر صفحتي الرسمية على منصة مكان${referralLink ? `: ${referralLink}` : "."}`;
 
   return (
     <div className="min-w-0">
@@ -80,6 +127,20 @@ export function MarketingStudioClient() {
             title="استوديو التسويق وكارت QR"
             defaultPinned
           />
+
+          {isProfileIncomplete && (
+            <div className="rounded-2xl border border-[#F2D59B] bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#92400E] flex flex-wrap items-center justify-between gap-3">
+              <span>
+                بعض بيانات ملفك الشخصي (الاسم أو المواد أو كود الدعوة) غير مكتملة بعد. أكمل ملفك لتظهر على الكارت التسويقي.
+              </span>
+              <Link
+                href="/teacher/profile"
+                className="font-bold text-[#112D4E] underline hover:text-[#3F72AF]"
+              >
+                إكمال الملف الشخصي ←
+              </Link>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-[38fr_62fr] gap-6 items-start">
             {/* RIGHT COLUMN: Controls */}
@@ -236,7 +297,8 @@ export function MarketingStudioClient() {
 
                 <label className="py-3 flex items-center justify-between gap-3 cursor-pointer">
                   <span className="text-[13.5px] font-semibold text-[#112D4E]">
-                    إظهار كود الدعوة <span dir="ltr">MK-T001</span>
+                    إظهار كود الدعوة{" "}
+                    {referralCode ? <span dir="ltr">{referralCode}</span> : null}
                   </span>
                   <button
                     type="button"
@@ -307,8 +369,12 @@ export function MarketingStudioClient() {
                   <button
                     type="button"
                     onClick={() => {
+                      if (!referralLink) {
+                        setToast("أكمل ملفك الشخصي أولاً للحصول على رابط الدعوة");
+                        return;
+                      }
                       navigator.clipboard
-                        ?.writeText("https://makanedu.com/t/MK-T001")
+                        ?.writeText(referralLink)
                         .catch(() => {});
                       setCopiedLink(true);
                       setTimeout(() => setCopiedLink(false), 1800);
@@ -380,7 +446,7 @@ export function MarketingStudioClient() {
                       }`}
                     />
 
-                    {showRating && (
+                    {showRating && referralCode && (
                       <div
                         dir="ltr"
                         className="px-3 py-1 rounded-full border flex items-center gap-1 text-[12px] font-bold text-[#112D4E] tabular-nums shadow-sm"
@@ -389,8 +455,8 @@ export function MarketingStudioClient() {
                           borderColor: "rgba(255, 255, 255, 0.95)",
                         }}
                       >
-                        <span className="text-[#E8C86A]">★</span>
-                        <span>4.9 (48)</span>
+                        <span className="text-[#3F72AF]">✓</span>
+                        <span>{referralCode}</span>
                       </div>
                     )}
                   </div>
@@ -402,8 +468,8 @@ export function MarketingStudioClient() {
                       }`}
                     >
                       <img
-                        src="/images/teacher_female_vector.png"
-                        alt="أ. منى سعيد"
+                        src={avatarSrc}
+                        alt={teacherName}
                         className="w-full h-full object-contain object-bottom"
                       />
                     </div>
@@ -415,11 +481,11 @@ export function MarketingStudioClient() {
                             activeTheme.dark ? "text-white" : "text-[#112D4E]"
                           }`}
                         >
-                          أ. منى سعيد
+                          {teacherName}
                         </h2>
                         <span
                           className="w-[18px] h-[18px] rounded-full bg-[#3F72AF] text-white inline-flex items-center justify-center shrink-0"
-                          aria-label="معلمة معتمدة"
+                          aria-label="مدرس معتمد"
                         >
                           <svg
                             aria-hidden="true"
@@ -443,7 +509,7 @@ export function MarketingStudioClient() {
                             : "text-[#4A607A]"
                         }`}
                       >
-                        معلمة اللغة العربية · المنهج المصري والخليجي
+                        {subjectNames || "مدرس معتمد على منصة مكان"}
                       </p>
 
                       <p
@@ -471,13 +537,13 @@ export function MarketingStudioClient() {
                         </span>
                         <span
                           dir="ltr"
-                          className="text-[12px] font-semibold text-[#3F72AF] truncate"
+                          className="text-[12px] font-semibold text-[#3F72AF] truncate max-w-[200px]"
                         >
-                          makanedu.com/t/MK-T001
+                          {displayLink}
                         </span>
-                        {showCode && (
+                        {showCode && referralCode && (
                           <span className="mt-0.5 px-2 py-0.5 rounded-full bg-[#EBF3FA] text-[#112D4E] text-[10.5px] font-bold tabular-nums">
-                            كود الدعوة: <span dir="ltr">MK-T001</span>
+                            كود الدعوة: <span dir="ltr">{referralCode}</span>
                           </span>
                         )}
                       </div>

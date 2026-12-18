@@ -101,6 +101,10 @@ export function AgentRegisterWizard() {
       setNameError("يرجى إدخال اسم صحيح لا يقتصر على أرقام فقط.");
       return;
     }
+    if (!termsAccepted) {
+      setErrorMessage("يجب الموافقة على الشروط والأحكام وسياسة الخصوصية.");
+      return;
+    }
     goToStep(2, 1);
   }
 
@@ -231,7 +235,7 @@ export function AgentRegisterWizard() {
           }}
         >
           {/* Top-Right Utility Link */}
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
               className="inline-flex min-h-[44px] items-center gap-2 py-2 text-[14px] font-semibold text-[#4B607F] transition-colors hover:text-[#112D4E]"
@@ -250,6 +254,12 @@ export function AgentRegisterWizard() {
                 <path d="m12 5 7 7-7 7" />
               </svg>
               <span>العودة للرئيسية</span>
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex min-h-[44px] items-center py-2 text-[13.5px] font-semibold text-[#3F72AF] transition-colors hover:text-[#112D4E]"
+            >
+              تغيير نوع الحساب
             </Link>
           </div>
 
@@ -494,6 +504,39 @@ export function AgentRegisterWizard() {
                         </span>
                       </div>
                     </div>
+
+                    {/* Terms Consent */}
+                    <label
+                      htmlFor="agent-consent"
+                      className="flex cursor-pointer items-center gap-3 text-[13px] leading-[1.6] text-[#4B607F]"
+                    >
+                      <input
+                        id="agent-consent"
+                        type="checkbox"
+                        checked={termsAccepted}
+                        onChange={(e) => {
+                          setTermsAccepted(e.target.checked);
+                          if (errorMessage) setErrorMessage(null);
+                        }}
+                        className="h-5 w-5 shrink-0 rounded-md border-[#E2E7F0] text-[#3F72AF] focus:ring-[#3F72AF]"
+                      />
+                      <span>
+                        أوافق على{" "}
+                        <Link
+                          href="/terms"
+                          className="font-semibold text-[#3F72AF] hover:underline"
+                        >
+                          الشروط والأحكام
+                        </Link>{" "}
+                        و{" "}
+                        <Link
+                          href="/privacy"
+                          className="font-semibold text-[#3F72AF] hover:underline"
+                        >
+                          سياسة الخصوصية
+                        </Link>
+                      </span>
+                    </label>
 
                     <motion.button
                       type="submit"
@@ -833,36 +876,6 @@ export function AgentRegisterWizard() {
                         </p>
                       )}
                     </div>
-
-                    {/* Terms Consent */}
-                    <label
-                      htmlFor="agent-consent"
-                      className="flex cursor-pointer items-center gap-3 text-[13px] leading-[1.6] text-[#4B607F]"
-                    >
-                      <input
-                        id="agent-consent"
-                        type="checkbox"
-                        checked={termsAccepted}
-                        onChange={(e) => setTermsAccepted(e.target.checked)}
-                        className="h-5 w-5 shrink-0 rounded-md border-[#E2E7F0] text-[#3F72AF] focus:ring-[#3F72AF]"
-                      />
-                      <span>
-                        أوافق على{" "}
-                        <Link
-                          href="/terms"
-                          className="font-semibold text-[#3F72AF] hover:underline"
-                        >
-                          الشروط والأحكام
-                        </Link>{" "}
-                        و{" "}
-                        <Link
-                          href="/privacy"
-                          className="font-semibold text-[#3F72AF] hover:underline"
-                        >
-                          سياسة الخصوصية
-                        </Link>
-                      </span>
-                    </label>
 
                     <TurnstileWidget
                       onVerify={(token) => setTurnstileToken(token)}

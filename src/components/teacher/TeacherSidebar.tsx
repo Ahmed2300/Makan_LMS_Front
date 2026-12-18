@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { MakanLogo } from "@/components/landing/MakanLogo";
 import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 import { useLogout } from "@/hooks/useLogout";
+import { apiFetch } from "@/lib/api/client";
+import type { RealtimePulseResponse } from "@/lib/api/notifications";
 
 interface NavItem {
   href: string;
@@ -32,7 +35,6 @@ const NAV_ITEMS: NavItem[] = [
     href: "/teacher/messages",
     matchPrefix: "/teacher/messages",
     label: "الرسائل",
-    badge: 2,
     icon: "messages",
   },
   {
@@ -151,6 +153,23 @@ export function TeacherSidebar({
 }: TeacherSidebarProps) {
   const pathname = usePathname();
   const logoutFlow = useLogout(onNavigate);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<RealtimePulseResponse>("/realtime/pulse")
+      .then((res) => {
+        if (active && typeof res?.unread_messages_count === "number") {
+          setUnreadMessages(res.unread_messages_count);
+        }
+      })
+      .catch(() => {
+        // Ignore network errors for optional badge
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   return (
     <div className="flex h-full min-h-0 flex-col justify-between bg-[var(--td-surface)] px-5 py-6">
@@ -202,9 +221,9 @@ export function TeacherSidebar({
                   <span className="truncate">{item.label}</span>
                 </span>
 
-                {typeof item.badge === "number" && (
+                {item.icon === "messages" && unreadMessages > 0 && (
                   <span className="relative z-10 inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[var(--td-blue-soft)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--td-blue)]">
-                    {item.badge}
+                    {unreadMessages}
                   </span>
                 )}
               </Link>

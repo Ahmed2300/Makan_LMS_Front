@@ -126,7 +126,7 @@ export default function AdminDashboardPage() {
 
   const todayFormatted = useMemo(() => {
     try {
-      return new Intl.DateTimeFormat("ar-EG", {
+      return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
         weekday: "long",
         day: "numeric",
         month: "long",

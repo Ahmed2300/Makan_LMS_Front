@@ -335,7 +335,7 @@ export function UnifiedLoginClient() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setShowForgotHint((prev) => !prev)}
+                    onClick={() => setShowForgotHint(true)}
                     className="cursor-pointer text-[13px] font-semibold text-[#3F72AF] transition-colors hover:text-[#112D4E]"
                   >
                     نسيت كلمة المرور؟
@@ -412,11 +412,40 @@ export function UnifiedLoginClient() {
                 </div>
 
                 {showForgotHint && (
-                  <p className="mt-2 rounded-xl bg-[#F4F6FA] px-3 py-2 text-[12.5px] leading-[1.6] text-[#4B607F]">
-                    {STUDENT_CODE_PATTERN.test(identifier.trim())
-                      ? "لاستعادة كلمة مرور حساب الطالب، اطلب من ولي الأمر إعادة تعيينها من لوحته."
-                      : "يمكن للطلاب استعادة كلمة المرور من لوحة ولي الأمر، وللمدرسين والوكلاء التواصل مع دعم منصة مكان."}
-                  </p>
+                  <div
+                    role="status"
+                    className="mt-2.5 flex items-start justify-between gap-2 rounded-xl border border-[#DCE5F0] bg-[#F4F6FA] px-3.5 py-2.5 text-[12.5px] leading-[1.65] text-[#334E68]"
+                  >
+                    <p>
+                      {STUDENT_CODE_PATTERN.test(identifier.trim()) ? (
+                        "لاستعادة كلمة مرور حساب الطالب، اطلب من ولي الأمر إعادة تعيينها من لوحته."
+                      ) : (
+                        <>
+                          يمكن للطلاب استعادة كلمة المرور من لوحة ولي الأمر، ولأولياء الأمور والمدرسين والوكلاء يمكن التواصل مع دعم منصة مكان عبر{" "}
+                          <a
+                            href={
+                              process.env.NEXT_PUBLIC_WHATSAPP_URL ||
+                              "https://wa.me/201277738972"
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold text-[#3F72AF] underline hover:text-[#112D4E]"
+                          >
+                            واتساب الدعم
+                          </a>{" "}
+                          لإعادة تعيينها.
+                        </>
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotHint(false)}
+                      aria-label="إغلاق التنبيه"
+                      className="shrink-0 cursor-pointer rounded p-0.5 text-[#5A6B82] hover:text-[#112D4E]"
+                    >
+                      ×
+                    </button>
+                  </div>
                 )}
               </div>
 

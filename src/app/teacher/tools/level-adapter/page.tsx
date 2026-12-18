@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { LevelAdapterClient } from "@/components/teacher/tools/LevelAdapterClient";
+import { ToolPreviewBanner } from "@/components/teacher/tools/ToolStatusGate";
 
 export const metadata: Metadata = {
   title: "مكيّف المستويات (3 نسخ) | مكان",
-  description:
-    "تحويل الدرس أو التمرين إلى 3 مستويات: مبسّط، قياسي، وتفكير عليا.",
 };
 
 export default function LevelAdapterPage() {
-  return <LevelAdapterClient />;
+  return (
+    <div className="min-w-0">
+      <div className="mx-auto max-w-[1160px] px-6 pt-5 lg:px-8">
+        <ToolPreviewBanner />
+      </div>
+      <LevelAdapterClient />
+    </div>
+  );
 }

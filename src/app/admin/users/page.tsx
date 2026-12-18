@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminNotificationBell } from "@/components/admin/AdminWidgets";
 import {
   activateAdminUser,
-  createAdmin,
+  createPlatformUser,
   getAdminUsers,
   getArabicMonogram,
   resetAdminUserPassword,
@@ -70,14 +70,19 @@ export default function AdminUsersPage() {
   const [resetPasswordVal, setResetPasswordVal] = useState("");
   const [isResetting, setIsResetting] = useState(false);
 
-  // Create Admin Modal State
-  const [showCreateAdmin, setShowCreateAdmin] = useState(false);
-  const [adminName, setAdminName] = useState("");
-  const [adminEmail, setAdminEmail] = useState("");
-  const [adminPhone, setAdminPhone] = useState("");
-  const [adminPassword, setAdminPassword] = useState("");
-  const [adminRole, setAdminRole] = useState<"super_admin" | "moderator" | "support">("moderator");
-  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  // Create Platform User Modal State
+  const [showCreateUser, setShowCreateUser] = useState(false);
+  const [newUserGuard, setNewUserGuard] = useState<
+    "teacher" | "agent" | "parent" | "student"
+  >("teacher");
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserPhone, setNewUserPhone] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserSpecialty, setNewUserSpecialty] = useState("");
+  const [newUserGrade, setNewUserGrade] = useState("");
+  const [newUserAutoApprove, setNewUserAutoApprove] = useState(true);
+  const [creatingUser, setCreatingUser] = useState(false);
 
   // Row Actions Floating Menu State
   const [openMenu, setOpenMenu] = useState<{
@@ -254,40 +259,69 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function handleCreateAdmin() {
-    if (!adminName.trim() || !adminEmail.trim() || !adminPhone.trim() || adminPassword.length < 8) {
+  async function handleCreateUser() {
+    if (
+      !newUserName.trim() ||
+      !newUserEmail.trim() ||
+      !newUserPhone.trim() ||
+      newUserPassword.length < 8
+    ) {
       setFeedback({
         type: "error",
-        text: "يرجى إكمال جميع بيانات مدير النظام وكلمة مرور لا تقل عن 8 أحرف.",
+        text: "يرجى إكمال جميع بيانات المستخدم وكلمة مرور لا تقل عن 8 أحرف.",
       });
       return;
     }
-    setCreatingAdmin(true);
+    setCreatingUser(true);
     setFeedback(null);
     try {
-      await createAdmin({
-        name: adminName.trim(),
-        email: adminEmail.trim(),
-        phone: adminPhone.trim(),
-        password: adminPassword,
-        rbac_role: adminRole,
+      const created = await createPlatformUser({
+        guard: newUserGuard,
+        name: newUserName.trim(),
+        email: newUserEmail.trim(),
+        phone: newUserPhone.trim(),
+        password: newUserPassword,
+        specialty:
+          newUserGuard === "teacher" && newUserSpecialty.trim()
+            ? newUserSpecialty.trim()
+            : undefined,
+        grade_level:
+          newUserGuard === "student" && newUserGrade.trim()
+            ? newUserGrade.trim()
+            : undefined,
+        auto_approve:
+          newUserGuard === "teacher" || newUserGuard === "agent"
+            ? newUserAutoApprove
+            : true,
       });
+      const roleLabel = ROLE_STYLES[newUserGuard]?.label ?? "المستخدم";
+      const displayCode =
+        created.display_code ??
+        created.teacher_code ??
+        created.agent_code ??
+        created.parent_code ??
+        created.student_code;
       setFeedback({
         type: "success",
-        text: `تم إضافة مدير النظام (${adminName.trim()}) بنجاح.`,
+        text: `تم إضافة ${roleLabel} (${created.name})${displayCode ? ` بالكود ${displayCode}` : ""} بنجاح.`,
       });
-      setShowCreateAdmin(false);
-      setAdminName("");
-      setAdminEmail("");
-      setAdminPhone("");
-      setAdminPassword("");
+      setShowCreateUser(false);
+      setNewUserName("");
+      setNewUserEmail("");
+      setNewUserPhone("");
+      setNewUserPassword("");
+      setNewUserSpecialty("");
+      setNewUserGrade("");
+      setNewUserAutoApprove(true);
+      setPage(1);
+      await loadUsers();
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof ApiError ? err.message : "تعذر إضافة مدير النظام.",
+        text: err instanceof ApiError ? err.message : "تعذر إضافة المستخدم.",
       });
     } finally {
-      setCreatingAdmin(false);
+      setCreatingUser(false);
     }
   }
 
@@ -302,10 +336,10 @@ export default function AdminUsersPage() {
         <div className="flex shrink-0 items-center gap-3">
           <button
             type="button"
-            onClick={() => setShowCreateAdmin(true)}
+            onClick={() => setShowCreateUser(true)}
             className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#112D4E] px-4 text-[13px] font-bold text-white transition hover:bg-[#193d68]"
           >
-            + إضافة مدير نظام
+            + إضافة مستخدم
           </button>
           <AdminNotificationBell />
         </div>
@@ -871,24 +905,24 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      {showCreateAdmin && (
+      {showCreateUser && (
         <div
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#112D4E]/[0.28] p-4 backdrop-blur-[6px]"
-          onClick={() => setShowCreateAdmin(false)}
+          onClick={() => setShowCreateUser(false)}
         >
           <div
-            className="w-full max-w-[460px] rounded-[28px] border border-[#112D4E]/[0.08] bg-white p-7 shadow-[0_24px_60px_-14px_rgba(17,45,78,0.22)]"
+            className="max-h-[90vh] w-full max-w-[480px] overflow-y-auto rounded-[28px] border border-[#112D4E]/[0.08] bg-white p-7 shadow-[0_24px_60px_-14px_rgba(17,45,78,0.22)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[18px] font-bold text-[#112D4E]">
-                إضافة مدير نظام جديد
+                إضافة مستخدم جديد
               </h2>
               <button
                 type="button"
-                onClick={() => setShowCreateAdmin(false)}
+                onClick={() => setShowCreateUser(false)}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F4F6FA] text-[#52657A] hover:bg-[#DBE2EF]"
               >
                 ✕
@@ -897,78 +931,148 @@ export default function AdminUsersPage() {
 
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#112D4E]">الاسم *</label>
+                <label className="mb-1.5 block text-xs font-bold text-[#112D4E]">
+                  نوع الحساب *
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(
+                    [
+                      { key: "teacher", label: "مدرس" },
+                      { key: "agent", label: "وكيل" },
+                      { key: "parent", label: "ولي أمر" },
+                      { key: "student", label: "طالب" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setNewUserGuard(opt.key)}
+                      className={`h-10 cursor-pointer rounded-[12px] text-[13px] font-bold transition ${
+                        newUserGuard === opt.key
+                          ? "bg-[#112D4E] text-white shadow-sm"
+                          : "bg-[#F4F6FA] text-[#52657A] hover:bg-[#E8EEF6]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                  الاسم الكامل *
+                </label>
                 <input
                   type="text"
-                  value={adminName}
-                  onChange={(e) => setAdminName(e.target.value)}
-                  placeholder="أ. سارة خالد"
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  placeholder={
+                    newUserGuard === "agent"
+                      ? "أكاديمية النور التعليمية"
+                      : "أ. أحمد محمود"
+                  }
                   className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
                 />
               </div>
+
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#112D4E]">البريد الإلكتروني *</label>
+                <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                  البريد الإلكتروني *
+                </label>
                 <input
                   type="email"
                   dir="ltr"
-                  value={adminEmail}
-                  onChange={(e) => setAdminEmail(e.target.value)}
-                  placeholder="admin2@makanedu.com"
+                  value={newUserEmail}
+                  onChange={(e) => setNewUserEmail(e.target.value)}
+                  placeholder="user@makanedu.com"
                   className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
                 />
               </div>
+
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#112D4E]">رقم الهاتف *</label>
+                <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                  رقم الهاتف *
+                </label>
                 <input
                   type="tel"
                   dir="ltr"
-                  value={adminPhone}
-                  onChange={(e) => setAdminPhone(e.target.value)}
+                  value={newUserPhone}
+                  onChange={(e) => setNewUserPhone(e.target.value)}
                   placeholder="01012345678"
-                  className="h-[44px] w-full rounded-[14px] border border-[#E2E8F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                  className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
                 />
               </div>
+
+              {newUserGuard === "teacher" && (
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                    التخصص / المادة (اختياري)
+                  </label>
+                  <input
+                    type="text"
+                    value={newUserSpecialty}
+                    onChange={(e) => setNewUserSpecialty(e.target.value)}
+                    placeholder="الرياضيات"
+                    className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                  />
+                </div>
+              )}
+
+              {newUserGuard === "student" && (
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                    الصف الدراسي (اختياري)
+                  </label>
+                  <input
+                    type="text"
+                    value={newUserGrade}
+                    onChange={(e) => setNewUserGrade(e.target.value)}
+                    placeholder="الصف الأول الثانوي"
+                    className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                  />
+                </div>
+              )}
+
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#112D4E]">الصلاحية</label>
-                <select
-                  value={adminRole}
-                  onChange={(e) =>
-                    setAdminRole(
-                      e.target.value as "super_admin" | "moderator" | "support",
-                    )
-                  }
-                  className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
-                >
-                  <option value="super_admin">مدير عام (Super Admin)</option>
-                  <option value="moderator">مشرف مراجعة (Moderator)</option>
-                  <option value="support">دعم فني (Support)</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#112D4E]">كلمة المرور *</label>
+                <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                  كلمة المرور *
+                </label>
                 <input
                   type="password"
                   dir="ltr"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
+                  value={newUserPassword}
+                  onChange={(e) => setNewUserPassword(e.target.value)}
                   placeholder="••••••••"
                   className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
                 />
               </div>
+
+              {(newUserGuard === "teacher" || newUserGuard === "agent") && (
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-[14px] border border-[#E2E7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#112D4E]">
+                  <input
+                    type="checkbox"
+                    checked={newUserAutoApprove}
+                    onChange={(e) => setNewUserAutoApprove(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#CBD5E1] accent-[#112D4E]"
+                  />
+                  <span>تفعيل الحساب واعتماده مباشرةً (بدون انتظار المراجعة)</span>
+                </label>
+              )}
             </div>
 
             <div className="mt-5 flex items-center gap-3">
               <button
                 type="button"
-                disabled={creatingAdmin}
-                onClick={handleCreateAdmin}
+                disabled={creatingUser}
+                onClick={handleCreateUser}
                 className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-full bg-[#112D4E] text-[14px] font-bold text-white hover:bg-[#193d68] disabled:opacity-60"
               >
-                {creatingAdmin ? "جاري الإضافة..." : "إنشاء حساب المدير"}
+                {creatingUser ? "جاري الإضافة..." : "إنشاء حساب المستخدم"}
               </button>
               <button
                 type="button"
-                onClick={() => setShowCreateAdmin(false)}
+                onClick={() => setShowCreateUser(false)}
                 className="inline-flex h-[46px] cursor-pointer items-center justify-center rounded-full bg-[#F4F6FA] px-6 text-[14px] font-semibold text-[#112D4E] hover:bg-[#DBE2EF]"
               >
                 إلغاء

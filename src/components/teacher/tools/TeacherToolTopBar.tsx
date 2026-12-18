@@ -3,26 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 
-const TOOL_NOTIFICATIONS = [
-  {
-    id: "tn1",
-    title: "تم حفظ نموذج امتحان الجبر في مكتبتك",
-    time: "منذ 15 دقيقة",
-    unread: true,
-  },
-  {
-    id: "tn2",
-    title: "تذكير: حصة يوسف محمود تبدأ الساعة 4:00 م",
-    time: "منذ ساعة",
-    unread: true,
-  },
-  {
-    id: "tn3",
-    title: "تم تحديث قوالب استوديو الـ QR والتسويق",
-    time: "أمس",
-    unread: false,
-  },
-];
+const TOOL_NOTIFICATIONS: Array<{
+  id: string;
+  title: string;
+  time: string;
+  unread: boolean;
+}> = [];
 
 interface TeacherToolTopBarProps {
   title: string;

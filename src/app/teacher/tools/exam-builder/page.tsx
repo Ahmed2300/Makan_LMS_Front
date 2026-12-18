@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { ExamBuilderClient } from "@/components/teacher/tools/ExamBuilderClient";
+import { ToolPreviewBanner } from "@/components/teacher/tools/ToolStatusGate";
 
 export const metadata: Metadata = {
   title: "مولّد الامتحانات وأوراق العمل | مكان",
-  description:
-    "أنشئ امتحانات وأوراق عمل جاهزة للطباعة مع نموذج الإجابة للمناهج العربية.",
 };
 
 export default function ExamBuilderPage() {
-  return <ExamBuilderClient />;
+  return (
+    <div className="min-w-0">
+      <div className="mx-auto max-w-[1160px] px-6 pt-5 lg:px-8">
+        <ToolPreviewBanner />
+      </div>
+      <ExamBuilderClient />
+    </div>
+  );
 }
