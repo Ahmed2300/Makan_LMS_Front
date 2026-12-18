@@ -291,7 +291,7 @@ export default function ParentProfilePage() {
                     </span>
                   </div>
                   <Link
-                    href="/parent/children"
+                    href="/parent/dashboard"
                     className="whitespace-nowrap text-[12.5px] font-semibold text-[#3F72AF] transition-colors hover:text-[#112D4E]"
                   >
                     إدارة الأبناء ←
@@ -305,7 +305,7 @@ export default function ParentProfilePage() {
                       لا يوجد أبناء مرتبطون بحسابك بعد.
                     </p>
                     <Link
-                      href="/parent/children"
+                      href="/parent/dashboard"
                       className="mt-1 text-[12.5px] font-bold text-[#3F72AF] hover:underline"
                     >
                       إضافة أو ربط طالب ←
