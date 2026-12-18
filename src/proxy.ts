@@ -90,6 +90,18 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL(home, request.url));
     }
 
+    if (
+      (session.guard === "teacher" || session.guard === "agent") &&
+      session.approvalStatus &&
+      session.approvalStatus.toUpperCase() !== "ACTIVE"
+    ) {
+      const statusHome = getHomeRouteForRole(
+        session.guard,
+        session.approvalStatus,
+      );
+      return NextResponse.redirect(new URL(statusHome, request.url));
+    }
+
     return NextResponse.next();
   }
 

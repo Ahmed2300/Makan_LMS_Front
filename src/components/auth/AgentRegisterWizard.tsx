@@ -101,6 +101,10 @@ export function AgentRegisterWizard() {
       setNameError("يرجى إدخال اسم صحيح لا يقتصر على أرقام فقط.");
       return;
     }
+    if (!termsAccepted) {
+      setErrorMessage("يجب الموافقة على الشروط والأحكام وسياسة الخصوصية.");
+      return;
+    }
     goToStep(2, 1);
   }
 
@@ -495,6 +499,39 @@ export function AgentRegisterWizard() {
                       </div>
                     </div>
 
+                    {/* Terms Consent */}
+                    <label
+                      htmlFor="agent-consent"
+                      className="flex cursor-pointer items-center gap-3 text-[13px] leading-[1.6] text-[#4B607F]"
+                    >
+                      <input
+                        id="agent-consent"
+                        type="checkbox"
+                        checked={termsAccepted}
+                        onChange={(e) => {
+                          setTermsAccepted(e.target.checked);
+                          if (errorMessage) setErrorMessage(null);
+                        }}
+                        className="h-5 w-5 shrink-0 rounded-md border-[#E2E7F0] text-[#3F72AF] focus:ring-[#3F72AF]"
+                      />
+                      <span>
+                        أوافق على{" "}
+                        <Link
+                          href="/terms"
+                          className="font-semibold text-[#3F72AF] hover:underline"
+                        >
+                          الشروط والأحكام
+                        </Link>{" "}
+                        و{" "}
+                        <Link
+                          href="/privacy"
+                          className="font-semibold text-[#3F72AF] hover:underline"
+                        >
+                          سياسة الخصوصية
+                        </Link>
+                      </span>
+                    </label>
+
                     <motion.button
                       type="submit"
                       whileTap={
@@ -833,36 +870,6 @@ export function AgentRegisterWizard() {
                         </p>
                       )}
                     </div>
-
-                    {/* Terms Consent */}
-                    <label
-                      htmlFor="agent-consent"
-                      className="flex cursor-pointer items-center gap-3 text-[13px] leading-[1.6] text-[#4B607F]"
-                    >
-                      <input
-                        id="agent-consent"
-                        type="checkbox"
-                        checked={termsAccepted}
-                        onChange={(e) => setTermsAccepted(e.target.checked)}
-                        className="h-5 w-5 shrink-0 rounded-md border-[#E2E7F0] text-[#3F72AF] focus:ring-[#3F72AF]"
-                      />
-                      <span>
-                        أوافق على{" "}
-                        <Link
-                          href="/terms"
-                          className="font-semibold text-[#3F72AF] hover:underline"
-                        >
-                          الشروط والأحكام
-                        </Link>{" "}
-                        و{" "}
-                        <Link
-                          href="/privacy"
-                          className="font-semibold text-[#3F72AF] hover:underline"
-                        >
-                          سياسة الخصوصية
-                        </Link>
-                      </span>
-                    </label>
 
                     <TurnstileWidget
                       onVerify={(token) => setTurnstileToken(token)}

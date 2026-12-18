@@ -103,11 +103,15 @@ export function getHomeRouteForRole(
 ): string {
   if (!role) return "/";
   const normalizedStatus = approvalStatus?.toUpperCase();
-  if (role === "agent" && normalizedStatus && normalizedStatus !== "ACTIVE") {
-    return "/agent/pending";
-  }
-  if (role === "teacher" && normalizedStatus && normalizedStatus !== "ACTIVE") {
-    return "/teacher/pending";
+  if (
+    (role === "agent" || role === "teacher") &&
+    normalizedStatus &&
+    normalizedStatus !== "ACTIVE"
+  ) {
+    if (normalizedStatus === "REJECTED" || normalizedStatus === "SUSPENDED") {
+      return `/account/rejected?role=${role}`;
+    }
+    return role === "agent" ? "/agent/pending" : "/teacher/pending";
   }
   if (role in ROLE_HOME_ROUTE) {
     return ROLE_HOME_ROUTE[role as GuardType];
