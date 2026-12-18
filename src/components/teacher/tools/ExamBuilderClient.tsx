@@ -47,7 +47,7 @@ export function ExamBuilderClient() {
     profile?.subjects?.map((s) => s.name_ar).filter(Boolean).join("، ") ||
     profile?.specialty ||
     "المادة الدراسية";
-  const teacherContact = profile?.phone_e164 || profile?.teacher_code || "";
+  const teacherContact = profile?.teacher_code || "";
 
   useEffect(() => {
     if (!toast) return;

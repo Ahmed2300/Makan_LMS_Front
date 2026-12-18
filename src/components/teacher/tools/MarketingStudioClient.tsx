@@ -114,7 +114,8 @@ export function MarketingStudioClient() {
   const displayLink = referralLink
     ? referralLink.replace(/^https?:\/\//, "")
     : "أكمل ملفك الشخصي لتوليد رابط الإحالة";
-  const avatarSrc = profile?.avatar_url || getTeacherDefaultVisual(profile).src;
+  const avatarSrc =
+    profile?.avatar_url || getTeacherDefaultVisual(profile).avatarSrc;
   const captionText = subjectNames
     ? `أهلاً بأولياء الأمور الكرام، يمكنكم الآن متابعة حصص ${subjectNames} مع ${teacherName} والتسجيل عبر صفحتي الرسمية على منصة مكان${referralLink ? `: ${referralLink}` : "."}`
     : `أهلاً بأولياء الأمور الكرام، يمكنكم الآن التسجيل ومتابعة الحصص مع ${teacherName} عبر صفحتي الرسمية على منصة مكان${referralLink ? `: ${referralLink}` : "."}`;
@@ -445,7 +446,7 @@ export function MarketingStudioClient() {
                       }`}
                     />
 
-                    {showRating && typeof profile?.rating_avg === "number" && profile.rating_avg > 0 && (
+                    {showRating && referralCode && (
                       <div
                         dir="ltr"
                         className="px-3 py-1 rounded-full border flex items-center gap-1 text-[12px] font-bold text-[#112D4E] tabular-nums shadow-sm"
@@ -454,8 +455,8 @@ export function MarketingStudioClient() {
                           borderColor: "rgba(255, 255, 255, 0.95)",
                         }}
                       >
-                        <span className="text-[#E8C86A]">★</span>
-                        <span>{profile.rating_avg.toFixed(1)}</span>
+                        <span className="text-[#3F72AF]">✓</span>
+                        <span>{referralCode}</span>
                       </div>
                     )}
                   </div>
