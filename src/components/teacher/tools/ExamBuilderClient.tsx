@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TeacherToolTopBar } from "@/components/teacher/tools/TeacherToolTopBar";
+import { getMyTeacherProfile } from "@/lib/api/teachers";
+import type { TeacherProfile } from "@/lib/api/types";
 
 export function ExamBuilderClient() {
   const [sourceMode, setSourceMode] = useState<"upload" | "topic">("upload");
@@ -26,6 +28,26 @@ export function ExamBuilderClient() {
   const [includeHeaderInfo, setIncludeHeaderInfo] = useState(true);
   const [previewTab, setPreviewTab] = useState<"exam" | "answers">("exam");
   const [toast, setToast] = useState<string | null>(null);
+  const [profile, setProfile] = useState<TeacherProfile | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMyTeacherProfile()
+      .then((p) => {
+        if (active) setProfile(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const teacherName = profile?.name?.trim() || "اسم المدرس";
+  const teacherSubject =
+    profile?.subjects?.map((s) => s.name_ar).filter(Boolean).join("، ") ||
+    profile?.specialty ||
+    "المادة الدراسية";
+  const teacherContact = profile?.phone_e164 || profile?.teacher_code || "";
 
   useEffect(() => {
     if (!toast) return;
@@ -520,20 +542,24 @@ export function ExamBuilderClient() {
                         <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#E8EDF4]">
                           <div className="flex flex-col gap-1">
                             <h2 className="text-[17px] font-bold text-[#112D4E]">
-                              أ. منى سعيد
+                              {teacherName}
                             </h2>
                             <p className="text-[12.5px] font-semibold text-[#5A6B82]">
-                              معلمة اللغة العربية · {grade} · {curriculum}
+                              {teacherSubject} · {grade} · {curriculum}
                             </p>
                           </div>
                           <div className="flex items-center gap-3 shrink-0">
-                            <span
-                              dir="ltr"
-                              className="text-[12.5px] font-semibold text-[#5A6B82] tabular-nums"
-                            >
-                              010 1234 5678
-                            </span>
-                            <span className="w-px h-4 bg-[#E8EDF4]" aria-hidden="true" />
+                            {teacherContact && (
+                              <>
+                                <span
+                                  dir="ltr"
+                                  className="text-[12.5px] font-semibold text-[#5A6B82] tabular-nums"
+                                >
+                                  {teacherContact}
+                                </span>
+                                <span className="w-px h-4 bg-[#E8EDF4]" aria-hidden="true" />
+                              </>
+                            )}
                             <img
                               src="/images/makan-logo.png"
                               alt="مكان"
