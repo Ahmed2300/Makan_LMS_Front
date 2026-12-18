@@ -131,6 +131,29 @@ export default function PrivacyPage() {
                 </a>
               </li>
               <li>
+                <strong>هاتف وواتساب الدعم:</strong>{" "}
+                <a
+                  href="https://wa.me/201277738972"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#3F72AF] hover:underline"
+                  dir="ltr"
+                >
+                  012 77738972
+                </a>
+              </li>
+              <li>
+                <strong>صفحة فيسبوك الرسمية:</strong>{" "}
+                <a
+                  href="https://www.facebook.com/profile.php?id=61597357443571"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#3F72AF] hover:underline"
+                >
+                  منصة مكان التعليمية على فيسبوك
+                </a>
+              </li>
+              <li>
                 <strong>النسخة المرجعية:</strong> النسخة العربية هي المرجع
                 القانوني الملزم.
               </li>

@@ -434,7 +434,26 @@ export default function TermsPage() {
               جزءاً لا يتجزأ من هذه الشروط. تُخطر بالتعديلات الجوهرية قبل 14
               يوماً على الأقل. وتخضع هذه الشروط لقوانين جمهورية مصر العربية، مع
               حل الشكاوى ودياً خلال 5 أيام عمل وحفظ حق المستهلك في اللجوء إلى
-              جهاز حماية المستهلك المصري (19588).
+              جهاز حماية المستهلك المصري (19588). للتواصل والدعم: واتساب{" "}
+              <a
+                href="https://wa.me/201277738972"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#3F72AF] hover:underline"
+                dir="ltr"
+              >
+                012 77738972
+              </a>{" "}
+              أو{" "}
+              <a
+                href="https://www.facebook.com/profile.php?id=61597357443571"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#3F72AF] hover:underline"
+              >
+                صفحتنا الرسمية على فيسبوك
+              </a>
+              .
             </p>
           </section>
 
