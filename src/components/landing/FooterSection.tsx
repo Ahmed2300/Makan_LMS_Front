@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { MakanLogo } from "./MakanLogo";
 
+const WHATSAPP_URL =
+  process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/201277738972";
+
 export function FooterSection() {
   return (
     <footer className="w-full px-4 pb-6 md:px-6">
@@ -8,7 +11,7 @@ export function FooterSection() {
         <div className="relative z-10 grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1.05fr]">
           {/* Column 1: Brand Identity */}
           <div className="flex flex-col items-start">
-            <Link href="#top" aria-label="منصة مكان التعليمية">
+            <Link href="/#top" aria-label="منصة مكان التعليمية">
               <MakanLogo size="lg" />
             </Link>
             <p className="mt-4 max-w-[300px] text-[14px] leading-[1.75] text-[#4B607F]">
@@ -32,30 +35,30 @@ export function FooterSection() {
               المنصة
             </h3>
             <nav aria-label="روابط المنصة" className="flex flex-col items-start">
-              <a
-                href="#directory"
+              <Link
+                href="/#directory"
                 className="text-[14px] leading-[2.1] text-[#4B607F] transition-colors hover:text-[#3F72AF]"
               >
                 دليل المدرسين
-              </a>
-              <a
-                href="#games"
+              </Link>
+              <Link
+                href="/#games"
                 className="text-[14px] leading-[2.1] text-[#4B607F] transition-colors hover:text-[#3F72AF]"
               >
                 الألعاب التعليمية
-              </a>
-              <a
-                href="#features"
+              </Link>
+              <Link
+                href="/#features"
                 className="text-[14px] leading-[2.1] text-[#4B607F] transition-colors hover:text-[#3F72AF]"
               >
                 المساعد الذكي
-              </a>
-              <a
-                href="#achievements"
+              </Link>
+              <Link
+                href="/#achievements"
                 className="text-[14px] leading-[2.1] text-[#4B607F] transition-colors hover:text-[#3F72AF]"
               >
                 إنجازاتنا
-              </a>
+              </Link>
             </nav>
           </div>
 
@@ -113,7 +116,7 @@ export function FooterSection() {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <a
-                href="https://wa.me/201277738972"
+                href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-[42px] items-center gap-2 rounded-full border border-[#2E6B4E]/16 bg-[#EFF6F2] px-[18px] text-[#14532D] transition-opacity hover:opacity-90"
