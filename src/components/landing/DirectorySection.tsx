@@ -13,29 +13,29 @@ import {
 
 const ACHIEVEMENTS = [
   {
-    value: "+15,000",
-    label: "طالب يتعلّم عبر مكان",
+    value: "مراجعة إدارية",
+    label: "فحص بيانات ومؤهلات كل مدرس قبل النشر",
     bgClass: "bg-[#DBE2EF]",
     iconColor: "text-[#3F72AF]",
     icon: "cap" as const,
   },
   {
-    value: "+450",
-    label: "مدرس معتمد ومراجع",
+    value: "فيديو تعريفي",
+    label: "شاهد أسلوب المدرس قبل التواصل والاختيار",
     bgClass: "bg-[#EEF3FA]",
     iconColor: "text-[#3F72AF]",
     icon: "medal" as const,
   },
   {
-    value: "+80,000",
-    label: "حصة وتدريب تفاعلي",
+    value: "متابعة كاملة",
+    label: "لوحة مخصصة لولي الأمر وتواصل مباشر آمن",
     bgClass: "bg-[#EFF6F2]",
     iconColor: "text-[#2E6B4E]",
     icon: "book" as const,
   },
   {
-    value: "98%",
-    label: "رضا أولياء الأمور",
+    value: "حماية القُصّر",
+    label: "إدارة حسابات الأبناء دون 16 عاماً عبر ولي الأمر",
     bgClass: "bg-[#F3F5FA]",
     iconColor: "text-[#B85D3B]",
     icon: "shield" as const,
@@ -45,7 +45,7 @@ const ACHIEVEMENTS = [
 const SUBJECTS = [
   {
     title: "العلوم والفيزياء",
-    count: "85 مدرس معتمد",
+    count: "مدرّسون معتمدون",
     meta: "جميع المراحل · تجارب مبسطة",
     bgClass: "bg-[#DBE2EF]",
     iconColor: "text-[#3F72AF]",
@@ -53,7 +53,7 @@ const SUBJECTS = [
   },
   {
     title: "الدراسات والتاريخ",
-    count: "64 مدرس معتمد",
+    count: "مدرّسون معتمدون",
     meta: "الابتدائية والإعدادية · خرائط ومراجعات",
     bgClass: "bg-[#F3F5FA]",
     iconColor: "text-[#A65233]",
@@ -61,7 +61,7 @@ const SUBJECTS = [
   },
   {
     title: "اللغة العربية",
-    count: "110 مدرس معتمد",
+    count: "مدرّسون معتمدون",
     meta: "جميع المراحل · نحو وبلاغة وتأسيس",
     bgClass: "bg-[#EEF3FA]",
     iconColor: "text-[#3F72AF]",
@@ -69,7 +69,7 @@ const SUBJECTS = [
   },
   {
     title: "الحاسب والبرمجة",
-    count: "42 مدرس معتمد",
+    count: "مدرّسون معتمدون",
     meta: "الإعدادية والثانوية · تطبيقات عملية",
     bgClass: "bg-[#EDF1F7]",
     iconColor: "text-[#4B607F]",
@@ -77,7 +77,7 @@ const SUBJECTS = [
   },
   {
     title: "الرياضيات",
-    count: "95 مدرس معتمد",
+    count: "مدرّسون معتمدون",
     meta: "جميع المراحل · شرح وحل مسائل",
     bgClass: "bg-[#EFF6F2]",
     iconColor: "text-[#2E6B4E]",
@@ -85,7 +85,7 @@ const SUBJECTS = [
   },
   {
     title: "اللغات الأجنبية",
-    count: "78 مدرس معتمد",
+    count: "مدرّسون معتمدون",
     meta: "جميع المراحل · مفردات ومحادثة",
     bgClass: "bg-[#F1F4F8]",
     iconColor: "text-[#4B607F]",
