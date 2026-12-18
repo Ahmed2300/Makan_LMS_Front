@@ -9,6 +9,10 @@ import {
   useReducedMotion,
 } from "framer-motion";
 import { useTeacherShell } from "@/components/teacher/TeacherShell";
+import {
+  getToolStatusByHref,
+  TOOL_STATUS_LABEL,
+} from "@/lib/teacherToolsRegistry";
 
 type ToolCategory = "ai" | "growth";
 type FilterCategory = "all" | ToolCategory;
@@ -845,6 +849,17 @@ export function TeacherToolsHubClient() {
                       {/* Top Row: Independent Favorite Star (Left) + Title & Description (Right) */}
                       <div className="relative z-10 flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 pr-1">
+                          {(() => {
+                            const st = getToolStatusByHref(tool.href);
+                            const badgeMeta = TOOL_STATUS_LABEL[st];
+                            return (
+                              <span
+                                className={`mb-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${badgeMeta.pillClass}`}
+                              >
+                                {badgeMeta.text}
+                              </span>
+                            );
+                          })()}
                           <h3
                             className={`text-[16.5px] font-bold leading-[1.35] ${
                               tool.isDark ? "text-white" : "text-[var(--td-navy)]"

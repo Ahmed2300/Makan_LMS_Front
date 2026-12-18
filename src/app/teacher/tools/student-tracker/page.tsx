@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { StudentTrackerClient } from "@/components/teacher/tools/StudentTrackerClient";
+import { ToolComingSoonView } from "@/components/teacher/tools/ToolStatusGate";
 
 export const metadata: Metadata = {
-  title: "لوحة متابعة الطلاب (الألوان) | مكان",
-  description:
-    "سجل الحضور والدرجات وبواقي الحصص بمؤشرات أخضر وأصفر وأحمر.",
+  title: "لوحة متابعة الطلاب | مكان",
 };
 
 export default function StudentTrackerPage() {
-  return <StudentTrackerClient />;
+  return <ToolComingSoonView slug="student-tracker" />;
 }
