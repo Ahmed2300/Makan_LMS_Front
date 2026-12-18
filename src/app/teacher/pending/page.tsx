@@ -90,12 +90,9 @@ export default function TeacherPendingPage() {
               <h2 className="inline-flex flex-wrap items-center justify-center gap-2.5 text-[27px] font-bold leading-[1.35] text-[#112D4E]">
                 <span>انضم لنخبة مدرسي</span>
                 <img
-                  src="/images/makan-logo-white.png"
+                  src="/images/makan-logo.png"
                   alt="مكان"
                   className="inline-block h-8 w-auto object-contain"
-                  style={{
-                    filter: "drop-shadow(0 1px 3px rgba(17, 45, 78, 0.16))",
-                  }}
                 />
               </h2>
             </div>
