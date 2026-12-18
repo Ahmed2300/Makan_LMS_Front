@@ -133,7 +133,10 @@ export function HeroSection() {
             </button>
             <Link
               href="#top"
-              className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F72AF]"
+              style={elevatedPillStyle}
+              className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F72AF] ${
+                navElevated ? "border border-[#D5DCE6]" : "border border-transparent"
+              }`}
               aria-label="منصة مكان التعليمية"
             >
               <span className="sm:hidden">
