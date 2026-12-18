@@ -304,7 +304,7 @@ export default function TeachersDirectoryPage() {
 
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden h-[50px] items-center gap-6 rounded-full border border-[#112D4E]/[0.06] bg-white px-5 py-2 shadow-[0_10px_28px_rgba(17,45,78,0.05)] md:inline-flex"
+            className="hidden h-[50px] items-center gap-6 rounded-full border border-[#112D4E]/[0.06] bg-white px-5 py-2 shadow-[0_10px_28px_rgba(17,45,78,0.05)] lg:inline-flex"
           >
             <Link
               href="/teachers"
@@ -387,8 +387,8 @@ export default function TeachersDirectoryPage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="mb-4 grid grid-cols-1 items-center gap-2.5 rounded-[20px] border border-[#E2E7F0] bg-white p-2.5 md:grid-cols-12">
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-3">
+        <div className="mb-4 grid grid-cols-1 items-center gap-2.5 rounded-[20px] border border-[#E2E7F0] bg-white p-2.5 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] sm:col-span-2 lg:col-span-3">
             <svg
               aria-hidden="true"
               className="pointer-events-none absolute right-3 h-4 w-4 text-[#4B607F]"
@@ -412,7 +412,7 @@ export default function TeachersDirectoryPage() {
             />
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="المادة"
               value={subjectFilter}
@@ -450,7 +450,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="المنهج"
               value={curriculumFilter}
@@ -487,7 +487,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="المرحلة"
               value={stageFilter}
@@ -513,7 +513,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] md:col-span-2">
+          <div className="relative flex items-center rounded-xl border border-[#E2E7F0] bg-[#F4F6FA] lg:col-span-2">
             <select
               aria-label="لغة التدريس"
               value={languageFilter}
@@ -538,7 +538,7 @@ export default function TeachersDirectoryPage() {
             </svg>
           </div>
 
-          <div className="md:col-span-1">
+          <div className="sm:col-span-2 lg:col-span-1">
             <button
               type="button"
               onClick={() => {
