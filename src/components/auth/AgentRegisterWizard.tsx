@@ -235,7 +235,7 @@ export function AgentRegisterWizard() {
           }}
         >
           {/* Top-Right Utility Link */}
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
               className="inline-flex min-h-[44px] items-center gap-2 py-2 text-[14px] font-semibold text-[#4B607F] transition-colors hover:text-[#112D4E]"
@@ -254,6 +254,12 @@ export function AgentRegisterWizard() {
                 <path d="m12 5 7 7-7 7" />
               </svg>
               <span>العودة للرئيسية</span>
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex min-h-[44px] items-center py-2 text-[13.5px] font-semibold text-[#3F72AF] transition-colors hover:text-[#112D4E]"
+            >
+              تغيير نوع الحساب
             </Link>
           </div>
 
