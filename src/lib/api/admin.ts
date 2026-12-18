@@ -387,6 +387,18 @@ export interface AdminAccountRecord {
   is_active: boolean;
   approval_status?: string;
   created_at?: string | null;
+  is_self?: boolean;
+  can_manage?: boolean;
+  can_reset_password?: boolean;
+}
+
+export interface AdminListResponse {
+  items: AdminAccountRecord[];
+  meta: {
+    per_page: number;
+    next_cursor: string | null;
+    prev_cursor: string | null;
+  };
 }
 
 export interface CreateAdminPayload {
@@ -408,8 +420,26 @@ export interface CreatePlatformUserPayload {
   auto_approve?: boolean;
 }
 
-export function listAdmins(): Promise<AdminAccountRecord[]> {
-  return apiFetch<AdminAccountRecord[]>("/admin/admins");
+export function listAdmins(cursor?: string | null): Promise<AdminListResponse> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return apiFetch<AdminListResponse>(`/admin/admins${qs}`);
+}
+
+export function resetAdminAccountPassword(
+  adminId: string,
+  newPassword: string,
+  newPasswordConfirmation: string,
+): Promise<null> {
+  return apiFetch<null>(
+    `/admin/admins/${encodeURIComponent(adminId)}/reset-password`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        new_password: newPassword,
+        new_password_confirmation: newPasswordConfirmation,
+      }),
+    },
+  );
 }
 
 export function createAdmin(
