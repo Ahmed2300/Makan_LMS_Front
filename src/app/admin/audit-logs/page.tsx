@@ -38,7 +38,13 @@ const ACTION_DETAILS_AR: Record<string, string> = {
   "account.soft_deleted": "تم حذف الحساب مؤقتاً",
   "student.password_reset_by_parent": "إعادة تعيين كلمة مرور الطالب بواسطة ولي الأمر",
   "account.password_updated": "تم تحديث كلمة مرور الحساب",
+  "account.password_reset_by_admin": "تمت إعادة تعيين كلمة مرور المستخدم بواسطة الإدارة",
+  "account.logout": "تم تسجيل الخروج من الحساب",
   "admin.created": "تمت إضافة مدير نظام جديد",
+  "admin.user.created": "تمت إضافة مستخدم جديد بواسطة الإدارة",
+  "admin.user.updated": "تم تعديل بيانات المستخدم بواسطة الإدارة",
+  "admin.password_reset_by_admin": "تمت إعادة تعيين كلمة مرور مدير نظام",
+  "admin.roles.synced": "تم تحديث صلاحيات ودور مدير النظام",
   "admin.settings.updated": "تم تحديث إعدادات المنصة",
 };
 

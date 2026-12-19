@@ -5,12 +5,19 @@ import { AdminNotificationBell } from "@/components/admin/AdminWidgets";
 import {
   activateAdminUser,
   createPlatformUser,
+  getAdminCurricula,
+  getAdminPlatformUser,
+  getAdminSubjects,
   getAdminUsers,
   getArabicMonogram,
   resetAdminUserPassword,
   suspendAdminUser,
+  updateAdminPlatformUser,
+  type AdminLookupItem,
+  type AdminPlatformUserDetail,
   type AdminUserRecord,
 } from "@/lib/api/admin";
+import type { PayoutMode } from "@/lib/api/types";
 import { ApiError } from "@/lib/api/client";
 
 const PAGE_SIZE = 7;
@@ -83,6 +90,42 @@ export default function AdminUsersPage() {
   const [newUserGrade, setNewUserGrade] = useState("");
   const [newUserAutoApprove, setNewUserAutoApprove] = useState(true);
   const [creatingUser, setCreatingUser] = useState(false);
+
+  // Edit Platform User Modal State
+  const [editTarget, setEditTarget] = useState<AdminUserRecord | null>(null);
+  const [editDetail, setEditDetail] = useState<AdminPlatformUserDetail | null>(
+    null,
+  );
+  const [editLoading, setEditLoading] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [subjectOptions, setSubjectOptions] = useState<AdminLookupItem[]>([]);
+  const [curriculumOptions, setCurriculumOptions] = useState<AdminLookupItem[]>(
+    [],
+  );
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editPayoutMode, setEditPayoutMode] =
+    useState<PayoutMode>("DIRECT_TO_TEACHERS");
+  const [editExpectedTeachers, setEditExpectedTeachers] = useState("");
+  const [editGender, setEditGender] = useState<"male" | "female">("male");
+  const [editSpecialty, setEditSpecialty] = useState("");
+  const [editBio, setEditBio] = useState("");
+  const [editYearsExp, setEditYearsExp] = useState("");
+  const [editPricePerSession, setEditPricePerSession] = useState("");
+  const [editInstapay, setEditInstapay] = useState("");
+  const [editStagesText, setEditStagesText] = useState("");
+  const [editLangsText, setEditLangsText] = useState("");
+  const [editIsVisible, setEditIsVisible] = useState(true);
+  const [editSubjectIds, setEditSubjectIds] = useState<string[]>([]);
+  const [editCurriculumIds, setEditCurriculumIds] = useState<string[]>([]);
+  const [editPreferredChannel, setEditPreferredChannel] = useState<
+    "whatsapp" | "email" | "both"
+  >("whatsapp");
+  const [editGradeLevel, setEditGradeLevel] = useState("");
+  const [editBirthDate, setEditBirthDate] = useState("");
+  const [editCurriculumId, setEditCurriculumId] = useState("");
 
   // Row Actions Floating Menu State
   const [openMenu, setOpenMenu] = useState<{
@@ -325,6 +368,178 @@ export default function AdminUsersPage() {
     }
   }
 
+  async function openEditModal(target: AdminUserRecord) {
+    setEditTarget(target);
+    setEditDetail(null);
+    setEditError(null);
+    setEditLoading(true);
+    try {
+      const [detail, subjects, curricula] = await Promise.all([
+        getAdminPlatformUser(target.guard, target.id),
+        target.guard === "teacher"
+          ? getAdminSubjects().catch(() => [])
+          : Promise.resolve([]),
+        target.guard === "teacher" || target.guard === "student"
+          ? getAdminCurricula().catch(() => [])
+          : Promise.resolve([]),
+      ]);
+      setEditDetail(detail);
+      setSubjectOptions(subjects);
+      setCurriculumOptions(curricula);
+      setEditName(detail.name ?? "");
+      setEditEmail(detail.email_normalized ?? "");
+      setEditPhone(detail.phone_e164 ?? "");
+      setEditPayoutMode(detail.payout_mode ?? "DIRECT_TO_TEACHERS");
+      setEditExpectedTeachers(
+        detail.expected_teachers_count != null
+          ? String(detail.expected_teachers_count)
+          : "",
+      );
+      setEditGender(detail.gender === "female" ? "female" : "male");
+      setEditSpecialty(detail.specialty ?? "");
+      setEditBio(detail.bio ?? "");
+      setEditYearsExp(
+        detail.years_of_experience != null
+          ? String(detail.years_of_experience)
+          : "",
+      );
+      setEditPricePerSession(
+        detail.price_per_session != null
+          ? String(detail.price_per_session)
+          : "",
+      );
+      setEditInstapay(detail.instapay_handle ?? "");
+      setEditStagesText((detail.stages ?? []).join("، "));
+      setEditLangsText((detail.teaching_languages ?? []).join("، "));
+      setEditIsVisible(Boolean(detail.is_public_visible ?? true));
+      setEditSubjectIds(detail.subject_ids ?? []);
+      setEditCurriculumIds(detail.curriculum_ids ?? []);
+      setEditPreferredChannel(detail.preferred_channel ?? "whatsapp");
+      setEditGradeLevel(detail.grade_level ?? "");
+      setEditBirthDate(detail.birth_date ?? "");
+      setEditCurriculumId(detail.curriculum_id ?? "");
+    } catch (err) {
+      setEditError(
+        err instanceof ApiError
+          ? err.message
+          : "تعذر تحميل بيانات المستخدم حالياً.",
+      );
+    } finally {
+      setEditLoading(false);
+    }
+  }
+
+  function closeEditModal() {
+    if (editSaving) return;
+    setEditTarget(null);
+    setEditDetail(null);
+    setEditError(null);
+  }
+
+  function toggleEditId(
+    list: string[],
+    id: string,
+    setter: (next: string[]) => void,
+  ) {
+    setter(
+      list.includes(id) ? list.filter((item) => item !== id) : [...list, id],
+    );
+  }
+
+  async function handleSaveEdit() {
+    if (!editTarget || !editDetail) return;
+    if (editName.trim().length < 2) {
+      setEditError("يرجى إدخال الاسم الكامل.");
+      return;
+    }
+    if (
+      editTarget.guard !== "student" &&
+      (!editEmail.trim() || !editPhone.trim())
+    ) {
+      setEditError("البريد الإلكتروني ورقم الهاتف مطلوبان لهذا الحساب.");
+      return;
+    }
+
+    setEditSaving(true);
+    setEditError(null);
+    setFeedback(null);
+
+    try {
+      const splitList = (raw: string) =>
+        raw
+          .split(/[,،]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+      const base = {
+        name: editName.trim(),
+        email: editEmail.trim() || null,
+        phone: editPhone.trim() || null,
+      };
+
+      let payload: Parameters<typeof updateAdminPlatformUser>[2] = base;
+
+      if (editTarget.guard === "agent") {
+        payload = {
+          ...base,
+          payout_mode: editPayoutMode,
+          expected_teachers_count: editExpectedTeachers.trim()
+            ? Number(editExpectedTeachers)
+            : null,
+        };
+      } else if (editTarget.guard === "teacher") {
+        payload = {
+          ...base,
+          gender: editGender,
+          specialty: editSpecialty.trim() || null,
+          bio: editBio.trim() || null,
+          years_of_experience: editYearsExp.trim()
+            ? Number(editYearsExp)
+            : null,
+          price_per_session: editPricePerSession.trim()
+            ? Number(editPricePerSession)
+            : null,
+          instapay_handle: editInstapay.trim() || null,
+          stages: splitList(editStagesText),
+          teaching_languages: splitList(editLangsText),
+          is_public_visible: editIsVisible,
+          subject_ids: editSubjectIds,
+          curriculum_ids: editCurriculumIds,
+        };
+      } else if (editTarget.guard === "parent") {
+        payload = {
+          ...base,
+          preferred_channel: editPreferredChannel,
+        };
+      } else {
+        payload = {
+          ...base,
+          grade_level: editGradeLevel.trim() || null,
+          birth_date: editBirthDate.trim() || null,
+          curriculum_id: editCurriculumId || null,
+        };
+      }
+
+      await updateAdminPlatformUser(editTarget.guard, editTarget.id, payload);
+      const updatedName = editName.trim();
+      setEditTarget(null);
+      setEditDetail(null);
+      setFeedback({
+        type: "success",
+        text: `تم تحديث بيانات (${updatedName}) بنجاح.`,
+      });
+      await loadUsers();
+    } catch (err) {
+      setEditError(
+        err instanceof ApiError
+          ? err.message
+          : "تعذر حفظ التعديلات حالياً. يرجى المحاولة مرة أخرى.",
+      );
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
   return (
     <>
       {/* 1. Clean Top Header Row */}
@@ -480,6 +695,9 @@ export default function AdminUsersPage() {
                   التواصل
                 </th>
                 <th className="px-4 py-3 text-[12.5px] font-semibold text-[#5A6B7C]">
+                  الإحالات
+                </th>
+                <th className="px-4 py-3 text-[12.5px] font-semibold text-[#5A6B7C]">
                   الحالة
                 </th>
                 <th className="rounded-l-xl px-4 py-3 text-left text-[12.5px] font-semibold text-[#5A6B7C]">
@@ -491,7 +709,7 @@ export default function AdminUsersPage() {
               {isLoading ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-4 py-14 text-center text-[14px] text-[#5A6B7C]"
                   >
                     جاري تحميل المستخدمين...
@@ -500,7 +718,7 @@ export default function AdminUsersPage() {
               ) : pagedUsers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-4 py-14 text-center text-[14.5px] font-semibold text-[#5A6B7C]"
                   >
                     لا توجد حسابات مطابقة للبحث الحالي.
@@ -585,6 +803,41 @@ export default function AdminUsersPage() {
                         >
                           {u.email_normalized ?? u.phone_e164 ?? "—"}
                         </span>
+                      </td>
+
+                      <td className="px-4 whitespace-nowrap">
+                        {u.guard === "agent" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF0FC] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[#4F56B0]">
+                            <span>{u.referred_teachers_count ?? 0}</span>
+                            <span>
+                              {(u.referred_teachers_count ?? 0) === 1
+                                ? "مدرس"
+                                : "مدرسين"}
+                            </span>
+                          </span>
+                        ) : u.guard === "teacher" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF3FA] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[#2C5A8F]">
+                            <span>{u.referred_students_count ?? 0}</span>
+                            <span>
+                              {(u.referred_students_count ?? 0) === 1
+                                ? "طالب"
+                                : "طلاب"}
+                            </span>
+                          </span>
+                        ) : u.guard === "parent" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1E6] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[#9A4A12]">
+                            <span>{u.linked_children_count ?? 0}</span>
+                            <span>
+                              {(u.linked_children_count ?? 0) === 1
+                                ? "ابن"
+                                : "أبناء"}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-[12.5px] text-[#94A3B8]">
+                            —
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-4 whitespace-nowrap">
@@ -1082,6 +1335,426 @@ export default function AdminUsersPage() {
         </div>
       )}
 
+      {/* Edit Platform User Modal */}
+      {editTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#112D4E]/[0.28] p-4 backdrop-blur-[6px]"
+          onClick={closeEditModal}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-[540px] overflow-y-auto rounded-[28px] border border-[#112D4E]/[0.08] bg-white p-7 shadow-[0_24px_60px_-14px_rgba(17,45,78,0.22)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[18px] font-bold text-[#112D4E]">
+                  تعديل بيانات المستخدم
+                </h2>
+                <p className="mt-1 text-[12.5px] text-[#52657A]">
+                  {editTarget.name} ·{" "}
+                  {ROLE_STYLES[editTarget.guard]?.label ?? editTarget.guard}
+                  {editDetail?.display_code ? (
+                    <span
+                      dir="ltr"
+                      className="mr-2 inline-block rounded-full bg-[#F4F6FA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#112D4E]"
+                    >
+                      {editDetail.display_code}
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={editSaving}
+                onClick={closeEditModal}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F4F6FA] text-[#52657A] hover:bg-[#DBE2EF] disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            {editError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-[#FECDD3] bg-[#FDF2F5] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#BE123C]"
+              >
+                {editError}
+              </div>
+            )}
+
+            {editLoading ? (
+              <div className="py-12 text-center text-sm text-[#52657A]">
+                جاري تحميل بيانات المستخدم...
+              </div>
+            ) : editDetail ? (
+              <>
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                      الاسم الكامل *
+                    </label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                        البريد الإلكتروني{" "}
+                        {editTarget.guard === "student" ? "(اختياري)" : "*"}
+                      </label>
+                      <input
+                        type="email"
+                        dir="ltr"
+                        value={editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-right text-sm text-[#112D4E]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                        رقم الهاتف{" "}
+                        {editTarget.guard === "student" ? "(اختياري)" : "*"}
+                      </label>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        value={editPhone}
+                        onChange={(e) => setEditPhone(e.target.value)}
+                        className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-right text-sm text-[#112D4E]"
+                      />
+                    </div>
+                  </div>
+
+                  {editTarget.guard === "agent" && (
+                    <div className="grid grid-cols-1 gap-3 border-t border-[#EEF2F7] pt-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                          نظام الصرف
+                        </label>
+                        <select
+                          value={editPayoutMode}
+                          onChange={(e) =>
+                            setEditPayoutMode(e.target.value as PayoutMode)
+                          }
+                          className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-sm font-semibold text-[#112D4E]"
+                        >
+                          <option value="DIRECT_TO_TEACHERS">
+                            مباشر للمدرسين
+                          </option>
+                          <option value="VIA_AGENT">عبر الوكيل</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                          العدد المتوقع للمدرسين
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={editExpectedTeachers}
+                          onChange={(e) =>
+                            setEditExpectedTeachers(e.target.value)
+                          }
+                          className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {editTarget.guard === "teacher" && (
+                    <div className="space-y-3 border-t border-[#EEF2F7] pt-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            النوع
+                          </label>
+                          <select
+                            value={editGender}
+                            onChange={(e) =>
+                              setEditGender(
+                                e.target.value as "male" | "female",
+                              )
+                            }
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-sm font-semibold text-[#112D4E]"
+                          >
+                            <option value="male">مدرس</option>
+                            <option value="female">مدرسة</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            التخصص
+                          </label>
+                          <input
+                            type="text"
+                            value={editSpecialty}
+                            onChange={(e) => setEditSpecialty(e.target.value)}
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                          النبذة التعريفية
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={editBio}
+                          onChange={(e) => setEditBio(e.target.value)}
+                          className="w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 py-2.5 text-sm text-[#112D4E]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            سنوات الخبرة
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={editYearsExp}
+                            onChange={(e) => setEditYearsExp(e.target.value)}
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-sm text-[#112D4E]"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            سعر الحصة (ج.م)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={editPricePerSession}
+                            onChange={(e) =>
+                              setEditPricePerSession(e.target.value)
+                            }
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-sm text-[#112D4E]"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            حساب InstaPay
+                          </label>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={editInstapay}
+                            onChange={(e) => setEditInstapay(e.target.value)}
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-right text-sm text-[#112D4E]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            المراحل (مفصولة بفاصلة)
+                          </label>
+                          <input
+                            type="text"
+                            value={editStagesText}
+                            onChange={(e) => setEditStagesText(e.target.value)}
+                            placeholder="ابتدائي، إعدادي، ثانوي"
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            لغات التدريس (مفصولة بفاصلة)
+                          </label>
+                          <input
+                            type="text"
+                            value={editLangsText}
+                            onChange={(e) => setEditLangsText(e.target.value)}
+                            placeholder="العربية، الإنجليزية"
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                          />
+                        </div>
+                      </div>
+
+                      {subjectOptions.length > 0 && (
+                        <div>
+                          <label className="mb-1.5 block text-xs font-bold text-[#112D4E]">
+                            المواد
+                          </label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {subjectOptions.map((sub) => {
+                              const active = editSubjectIds.includes(sub.id);
+                              return (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() =>
+                                    toggleEditId(
+                                      editSubjectIds,
+                                      sub.id,
+                                      setEditSubjectIds,
+                                    )
+                                  }
+                                  className={`cursor-pointer rounded-full px-3 py-1 text-[12px] font-semibold transition ${
+                                    active
+                                      ? "bg-[#112D4E] text-white"
+                                      : "bg-[#F4F6FA] text-[#4B607F] hover:bg-[#E2E7F0]"
+                                  }`}
+                                >
+                                  {sub.name_ar}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {curriculumOptions.length > 0 && (
+                        <div>
+                          <label className="mb-1.5 block text-xs font-bold text-[#112D4E]">
+                            المناهج
+                          </label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {curriculumOptions.map((cur) => {
+                              const active = editCurriculumIds.includes(cur.id);
+                              return (
+                                <button
+                                  key={cur.id}
+                                  type="button"
+                                  onClick={() =>
+                                    toggleEditId(
+                                      editCurriculumIds,
+                                      cur.id,
+                                      setEditCurriculumIds,
+                                    )
+                                  }
+                                  className={`cursor-pointer rounded-full px-3 py-1 text-[12px] font-semibold transition ${
+                                    active
+                                      ? "bg-[#3F72AF] text-white"
+                                      : "bg-[#F4F6FA] text-[#4B607F] hover:bg-[#E2E7F0]"
+                                  }`}
+                                >
+                                  {cur.name_ar}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <label className="flex cursor-pointer items-center gap-2.5 rounded-[14px] border border-[#E2E7F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#112D4E]">
+                        <input
+                          type="checkbox"
+                          checked={editIsVisible}
+                          onChange={(e) => setEditIsVisible(e.target.checked)}
+                          className="h-4 w-4 rounded border-[#CBD5E1] accent-[#112D4E]"
+                        />
+                        <span>ظاهر في دليل المدرسين العام</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {editTarget.guard === "parent" && (
+                    <div className="border-t border-[#EEF2F7] pt-3">
+                      <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                        قناة التواصل المفضلة
+                      </label>
+                      <select
+                        value={editPreferredChannel}
+                        onChange={(e) =>
+                          setEditPreferredChannel(
+                            e.target.value as "whatsapp" | "email" | "both",
+                          )
+                        }
+                        className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-sm font-semibold text-[#112D4E]"
+                      >
+                        <option value="whatsapp">واتساب</option>
+                        <option value="email">البريد الإلكتروني</option>
+                        <option value="both">واتساب والبريد معاً</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {editTarget.guard === "student" && (
+                    <div className="grid grid-cols-1 gap-3 border-t border-[#EEF2F7] pt-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                          الصف الدراسي
+                        </label>
+                        <input
+                          type="text"
+                          value={editGradeLevel}
+                          onChange={(e) => setEditGradeLevel(e.target.value)}
+                          className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                          تاريخ الميلاد
+                        </label>
+                        <input
+                          type="date"
+                          dir="ltr"
+                          value={editBirthDate}
+                          onChange={(e) => setEditBirthDate(e.target.value)}
+                          className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-4 text-sm text-[#112D4E]"
+                        />
+                      </div>
+                      {curriculumOptions.length > 0 && (
+                        <div className="sm:col-span-2">
+                          <label className="mb-1 block text-xs font-bold text-[#112D4E]">
+                            المنهج الدراسي
+                          </label>
+                          <select
+                            value={editCurriculumId}
+                            onChange={(e) =>
+                              setEditCurriculumId(e.target.value)
+                            }
+                            className="h-[44px] w-full rounded-[14px] border border-[#E2E7F0] bg-[#F4F6FA] px-3 text-sm font-semibold text-[#112D4E]"
+                          >
+                            <option value="">غير محدد</option>
+                            {curriculumOptions.map((cur) => (
+                              <option key={cur.id} value={cur.id}>
+                                {cur.name_ar}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-5 flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={editSaving}
+                    onClick={() => void handleSaveEdit()}
+                    className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-full bg-[#112D4E] text-[14px] font-bold text-white hover:bg-[#193d68] disabled:opacity-60"
+                  >
+                    {editSaving ? "جاري الحفظ..." : "حفظ التعديلات"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={editSaving}
+                    onClick={closeEditModal}
+                    className="inline-flex h-[46px] cursor-pointer items-center justify-center rounded-full bg-[#F4F6FA] px-6 text-[14px] font-semibold text-[#112D4E] hover:bg-[#DBE2EF] disabled:opacity-50"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
+        </div>
+      )}
+
       {/* Floating Row Actions Menu */}
       {openMenu && (
         <div
@@ -1100,36 +1773,67 @@ export default function AdminUsersPage() {
             const isTargetSuspended =
               status === "SUSPENDED" || status === "REJECTED";
 
+            const editActionButton = (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenMenu(null);
+                  void openEditModal(target);
+                }}
+                className="mb-0.5 flex w-full cursor-pointer items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-right text-[13px] font-semibold text-[#112D4E] transition-colors hover:bg-[#F4F6FA]"
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-[#52657A]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                <span>تعديل البيانات</span>
+              </button>
+            );
+
             if (isTargetSuspended) {
               return (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    void handleActivate(target);
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-right text-[13px] font-semibold text-[#15803D] transition-colors hover:bg-[#ECF8F2]"
-                >
-                  <svg
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.75}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                <>
+                  {editActionButton}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      void handleActivate(target);
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-right text-[13px] font-semibold text-[#15803D] transition-colors hover:bg-[#ECF8F2]"
                   >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                  <span>إعادة تفعيل الحساب</span>
-                </button>
+                    <svg
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.75}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>إعادة تفعيل الحساب</span>
+                  </button>
+                </>
               );
             }
 
             return (
               <>
+                {editActionButton}
                 <button
                   type="button"
                   role="menuitem"

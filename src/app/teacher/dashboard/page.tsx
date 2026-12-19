@@ -640,7 +640,7 @@ export default function TeacherDashboardPage() {
                 </Link>
 
                 <a
-                  href="https://wa.me/201000000000"
+                  href="https://wa.me/201277738972"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#EEF6F2] px-4 text-[13.5px] font-semibold text-[#14532D] transition-opacity duration-150 hover:opacity-90"

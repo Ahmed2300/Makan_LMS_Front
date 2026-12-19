@@ -198,7 +198,7 @@ export default function AgentPendingPage() {
 
             {/* Primary CTA: Soft Sage WhatsApp Pill */}
             <a
-              href="https://wa.me/201000000000"
+              href="https://wa.me/201277738972"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-7 inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-[#CBE0D5] bg-[#EDF3F0] px-6 text-[15px] font-semibold text-[#15803D] transition-colors hover:bg-[#E1ECE6]"

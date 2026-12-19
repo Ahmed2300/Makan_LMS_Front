@@ -92,6 +92,7 @@ export function getDirectoryTeachers(
   const qs = params.toString();
   return apiFetch<DirectoryPaginatedResponse>(
     `/directory/teachers${qs ? `?${qs}` : ""}`,
+    { cache: "no-store" },
   );
 }
 
@@ -100,6 +101,7 @@ export function getDirectoryTeacher(
 ): Promise<TeacherProfile> {
   return apiFetch<TeacherProfile>(
     `/directory/teachers/${encodeURIComponent(identifier)}`,
+    { cache: "no-store" },
   );
 }
 

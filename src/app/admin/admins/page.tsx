@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AdminNotificationBell } from "@/components/admin/AdminWidgets";
 import {
   activateAdminUser,
   createAdmin,
   getArabicMonogram,
   listAdmins,
+  resetAdminAccountPassword,
   suspendAdminUser,
   syncAdminRoles,
   type AdminAccountRecord,
@@ -47,6 +49,8 @@ const ROLE_META: Record<
 
 export default function AdminAdminsPage() {
   const [admins, setAdmins] = useState<AdminAccountRecord[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -72,6 +76,16 @@ export default function AdminAdminsPage() {
   >("operations_manager");
   const [savingRole, setSavingRole] = useState(false);
 
+  // Reset Admin Password Modal
+  const [resetTarget, setResetTarget] = useState<AdminAccountRecord | null>(
+    null,
+  );
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetPasswordConfirm, setResetPasswordConfirm] = useState("");
+  const [resetShowPassword, setResetShowPassword] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+
   // Row Actions Floating Menu
   const [openMenu, setOpenMenu] = useState<{
     admin: AdminAccountRecord;
@@ -96,8 +110,9 @@ export default function AdminAdminsPage() {
   const loadAdmins = useCallback(async () => {
     setIsLoading(true);
     try {
-      const list = await listAdmins();
-      setAdmins(list ?? []);
+      const res = await listAdmins();
+      setAdmins(res?.items ?? []);
+      setNextCursor(res?.meta?.next_cursor ?? null);
     } catch (err) {
       setFeedback({
         type: "error",
@@ -111,9 +126,128 @@ export default function AdminAdminsPage() {
     }
   }, []);
 
+  async function handleLoadMore() {
+    if (!nextCursor || isLoadingMore) return;
+    setIsLoadingMore(true);
+    try {
+      const res = await listAdmins(nextCursor);
+      const incoming = res?.items ?? [];
+      setAdmins((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        return [...prev, ...incoming.filter((item) => !seen.has(item.id))];
+      });
+      setNextCursor(res?.meta?.next_cursor ?? null);
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text:
+          err instanceof ApiError
+            ? err.message
+            : "تعذر تحميل المزيد من مديري النظام.",
+      });
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
+
+  const closeResetModal = useCallback(() => {
+    if (isResettingPassword) return;
+    setResetTarget(null);
+    setResetPassword("");
+    setResetPasswordConfirm("");
+    setResetShowPassword(false);
+    setResetError(null);
+  }, [isResettingPassword]);
+
   useEffect(() => {
-    void loadAdmins();
-  }, [loadAdmins]);
+    if (!resetTarget || isResettingPassword) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeResetModal();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [resetTarget, isResettingPassword, closeResetModal]);
+
+  function openResetModal(target: AdminAccountRecord) {
+    setResetTarget(target);
+    setResetPassword("");
+    setResetPasswordConfirm("");
+    setResetShowPassword(false);
+    setResetError(null);
+  }
+
+  async function handleResetPassword() {
+    if (!resetTarget) return;
+    if (resetPassword.length < 8) {
+      setResetError("يجب أن لا تقل كلمة المرور الجديدة عن 8 أحرف.");
+      return;
+    }
+    if (resetPassword.length > 120) {
+      setResetError("يجب أن لا تزيد كلمة المرور الجديدة عن 120 حرفاً.");
+      return;
+    }
+    if (resetPassword !== resetPasswordConfirm) {
+      setResetError("كلمتا المرور غير متطابقتين.");
+      return;
+    }
+
+    setIsResettingPassword(true);
+    setResetError(null);
+    setFeedback(null);
+    try {
+      await resetAdminAccountPassword(
+        resetTarget.id,
+        resetPassword,
+        resetPasswordConfirm,
+      );
+      const targetName = resetTarget.name;
+      setResetTarget(null);
+      setResetPassword("");
+      setResetPasswordConfirm("");
+      setResetShowPassword(false);
+      setResetError(null);
+      setFeedback({
+        type: "success",
+        text: `تم تغيير كلمة مرور (${targetName}) وإنهاء جلساته النشطة بنجاح.`,
+      });
+    } catch (err) {
+      setResetError(
+        err instanceof ApiError
+          ? err.message
+          : "تعذر تغيير كلمة المرور حالياً. حاول مرة أخرى.",
+      );
+    } finally {
+      setIsResettingPassword(false);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    listAdmins()
+      .then((res) => {
+        if (!active) return;
+        setAdmins(res?.items ?? []);
+        setNextCursor(res?.meta?.next_cursor ?? null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setFeedback({
+          type: "error",
+          text:
+            err instanceof ApiError && err.status === 403
+              ? "ليس لديك صلاحية عرض وإدارة مديري النظام."
+              : "تعذر تحميل قائمة مديري النظام.",
+        });
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredAdmins = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -369,8 +503,13 @@ export default function AdminAdminsPage() {
                           >
                             {getArabicMonogram(admin.name)}
                           </span>
-                          <span className="font-bold text-[#112D4E]">
-                            {admin.name}
+                          <span className="inline-flex items-center gap-2 font-bold text-[#112D4E]">
+                            <span>{admin.name}</span>
+                            {admin.is_self && (
+                              <span className="rounded-full bg-[#EBF3FA] px-2 py-0.5 text-[10.5px] font-bold text-[#3F72AF]">
+                                أنت
+                              </span>
+                            )}
                           </span>
                         </div>
                       </td>
@@ -434,50 +573,99 @@ export default function AdminAdminsPage() {
             </tbody>
           </table>
         </div>
+        {nextCursor && (
+          <div className="flex justify-center border-t border-[#EEF2F7] bg-[#FAFBFD] px-6 py-4">
+            <button
+              type="button"
+              disabled={isLoadingMore}
+              onClick={() => void handleLoadMore()}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#DBE2EF] bg-white px-6 text-[13px] font-bold text-[#112D4E] transition-colors hover:bg-[#F4F6FA] disabled:opacity-60"
+            >
+              {isLoadingMore ? "جاري التحميل..." : "عرض المزيد"}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Floating Row Menu */}
       {openMenu && (
         <div
           style={{ top: openMenu.top, left: openMenu.left }}
-          className="fixed z-50 w-44 rounded-2xl border border-[#E2E7F0] bg-white p-1.5 shadow-[0_14px_32px_rgba(17,45,78,0.14)]"
+          className="fixed z-50 w-52 rounded-2xl border border-[#E2E7F0] bg-white p-1.5 shadow-[0_14px_32px_rgba(17,45,78,0.14)]"
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            onClick={() => {
-              const target = openMenu.admin;
-              const current =
-                target.rbac_role === "moderator"
-                  ? "operations_manager"
-                  : target.rbac_role === "support"
-                    ? "support_agent"
-                    : target.rbac_role;
-              setNextRole(
-                current as "super_admin" | "operations_manager" | "support_agent",
-              );
-              setRoleTarget(target);
-              setOpenMenu(null);
-            }}
-            className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
-          >
-            تغيير الدور
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const target = openMenu.admin;
-              setOpenMenu(null);
-              void handleToggleActive(target);
-            }}
-            className={`flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold ${
-              openMenu.admin.is_active
-                ? "text-[#B91C1C] hover:bg-[#FEF2F2]"
-                : "text-[#15803D] hover:bg-[#F0FDF4]"
-            }`}
-          >
-            {openMenu.admin.is_active ? "تعليق الحساب" : "تفعيل الحساب"}
-          </button>
+          {openMenu.admin.is_self ? (
+            <Link
+              href="/admin/profile"
+              onClick={() => setOpenMenu(null)}
+              className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+            >
+              تعديل من ملفي الشخصي
+            </Link>
+          ) : !openMenu.admin.can_manage &&
+            !openMenu.admin.can_reset_password ? (
+            <div className="px-3 py-2 text-right text-[12px] font-medium text-[#7A8CA3]">
+              لا توجد صلاحية لإدارة هذا الحساب
+            </div>
+          ) : (
+            <>
+              {openMenu.admin.can_reset_password && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = openMenu.admin;
+                    setOpenMenu(null);
+                    openResetModal(target);
+                  }}
+                  className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+                >
+                  تغيير كلمة المرور
+                </button>
+              )}
+              {openMenu.admin.can_manage && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = openMenu.admin;
+                      const current =
+                        target.rbac_role === "moderator"
+                          ? "operations_manager"
+                          : target.rbac_role === "support"
+                            ? "support_agent"
+                            : target.rbac_role;
+                      setNextRole(
+                        current as
+                          | "super_admin"
+                          | "operations_manager"
+                          | "support_agent",
+                      );
+                      setRoleTarget(target);
+                      setOpenMenu(null);
+                    }}
+                    className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold text-[#112D4E] hover:bg-[#F4F6FA]"
+                  >
+                    تغيير الدور
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = openMenu.admin;
+                      setOpenMenu(null);
+                      void handleToggleActive(target);
+                    }}
+                    className={`flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-right text-[12.5px] font-semibold ${
+                      openMenu.admin.is_active
+                        ? "text-[#B91C1C] hover:bg-[#FEF2F2]"
+                        : "text-[#15803D] hover:bg-[#F0FDF4]"
+                    }`}
+                  >
+                    {openMenu.admin.is_active ? "تعليق الحساب" : "تفعيل الحساب"}
+                  </button>
+                </>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -644,6 +832,129 @@ export default function AdminAdminsPage() {
                 className="h-10 cursor-pointer rounded-full bg-[#112D4E] px-6 text-xs font-bold text-white hover:bg-[#1C3F6E] disabled:opacity-60"
               >
                 {savingRole ? "جاري الحفظ..." : "حفظ الدور"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Admin Password Modal */}
+      {resetTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-admin-password-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#112D4E]/35 p-4 backdrop-blur-[2px]"
+          onClick={closeResetModal}
+        >
+          <div
+            className="w-full max-w-[440px] space-y-4 rounded-[26px] border border-[#E2E7F0] bg-white p-7 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="reset-admin-password-title"
+                  className="text-[18px] font-extrabold text-[#112D4E]"
+                >
+                  تغيير كلمة مرور المدير
+                </h2>
+                <p className="mt-1 text-[12.5px] text-[#52657A]">
+                  {resetTarget.name} ·{" "}
+                  {(ROLE_META[resetTarget.rbac_role] ?? ROLE_META.super_admin)
+                    .label}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isResettingPassword}
+                onClick={closeResetModal}
+                aria-label="إغلاق"
+                className="cursor-pointer text-lg text-[#64748B] hover:text-[#112D4E] disabled:opacity-40"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#92400E]">
+              سيتم إنهاء جميع الجلسات النشطة لهذا المدير فوراً بعد تغيير كلمة
+              المرور.
+            </div>
+
+            {resetError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#991B1B]"
+              >
+                {resetError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label
+                    htmlFor="admin-new-password"
+                    className="text-xs font-bold text-[#112D4E]"
+                  >
+                    كلمة المرور الجديدة
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setResetShowPassword((prev) => !prev)}
+                    className="cursor-pointer text-[11.5px] font-semibold text-[#3F72AF] hover:underline"
+                  >
+                    {resetShowPassword ? "إخفاء" : "إظهار"}
+                  </button>
+                </div>
+                <input
+                  id="admin-new-password"
+                  type={resetShowPassword ? "text" : "password"}
+                  dir="ltr"
+                  value={resetPassword}
+                  maxLength={120}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="h-11 w-full rounded-xl border border-[#E2E7F0] bg-[#F8FAFC] px-3.5 text-right text-sm text-[#112D4E] focus:border-[#3F72AF] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="admin-new-password-confirm"
+                  className="mb-1 block text-xs font-bold text-[#112D4E]"
+                >
+                  تأكيد كلمة المرور الجديدة
+                </label>
+                <input
+                  id="admin-new-password-confirm"
+                  type={resetShowPassword ? "text" : "password"}
+                  dir="ltr"
+                  value={resetPasswordConfirm}
+                  maxLength={120}
+                  onChange={(e) => setResetPasswordConfirm(e.target.value)}
+                  placeholder="••••••••"
+                  className="h-11 w-full rounded-xl border border-[#E2E7F0] bg-[#F8FAFC] px-3.5 text-right text-sm text-[#112D4E] focus:border-[#3F72AF] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={isResettingPassword}
+                onClick={closeResetModal}
+                className="h-10 cursor-pointer rounded-full border border-[#E2E7F0] px-5 text-xs font-bold text-[#4B607F] hover:bg-[#F4F6FA] disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={isResettingPassword}
+                onClick={() => void handleResetPassword()}
+                className="h-10 cursor-pointer rounded-full bg-[#112D4E] px-6 text-xs font-bold text-white hover:bg-[#1C3F6E] disabled:opacity-60"
+              >
+                {isResettingPassword ? "جارٍ التحديث..." : "حفظ كلمة المرور"}
               </button>
             </div>
           </div>
