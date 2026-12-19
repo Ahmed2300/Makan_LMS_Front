@@ -125,6 +125,7 @@ export interface RegisterParentPayload {
   password: string;
   preferred_channel?: "whatsapp" | "email" | "both";
   student_code?: string | null;
+  referral_code?: string | null;
   account_settings?: Record<string, unknown>;
   terms_accepted: boolean;
   captcha_token?: string;
@@ -188,6 +189,7 @@ export interface TeacherProfile {
   pricing?: TeacherPricingItem[];
   price_per_session?: number | null;
   price_hidden_for_visitor?: boolean;
+  is_assigned_teacher?: boolean;
 }
 
 export interface DirectoryPaginatedResponse {
@@ -196,6 +198,7 @@ export interface DirectoryPaginatedResponse {
     current_page: number;
     last_page: number;
     total: number;
+    locked_subject_ids?: string[];
   };
 }
 

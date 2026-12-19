@@ -57,6 +57,9 @@ export interface AdminUserRecord {
   display_code?: string | null;
   specialty?: string | null;
   is_public_visible?: boolean;
+  referred_teachers_count?: number | null;
+  referred_students_count?: number | null;
+  linked_children_count?: number | null;
   created_at?: string | null;
 }
 
@@ -471,6 +474,93 @@ export function createPlatformUser(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export interface AdminPlatformUserDetail {
+  id: string;
+  guard: "agent" | "teacher" | "student" | "parent";
+  name: string;
+  email_normalized: string | null;
+  phone_e164: string | null;
+  display_code?: string | null;
+  approval_status?: string | null;
+  created_at?: string | null;
+  // Agent
+  agent_code?: string | null;
+  payout_mode?: PayoutMode | null;
+  expected_teachers_count?: number | null;
+  // Teacher
+  teacher_code?: string | null;
+  gender?: "male" | "female";
+  specialty?: string | null;
+  bio?: string | null;
+  years_of_experience?: number | null;
+  price_per_session?: number | null;
+  instapay_handle?: string | null;
+  stages?: string[];
+  teaching_languages?: string[];
+  is_public_visible?: boolean;
+  subject_ids?: string[];
+  curriculum_ids?: string[];
+  // Parent
+  parent_code?: string | null;
+  preferred_channel?: "whatsapp" | "email" | "both" | null;
+  // Student
+  student_code?: string | null;
+  grade_level?: string | null;
+  birth_date?: string | null;
+  curriculum_id?: string | null;
+}
+
+export interface UpdatePlatformUserPayload {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  // Agent
+  payout_mode?: PayoutMode;
+  expected_teachers_count?: number | null;
+  // Teacher
+  gender?: "male" | "female";
+  specialty?: string | null;
+  bio?: string | null;
+  years_of_experience?: number | null;
+  price_per_session?: number | null;
+  instapay_handle?: string | null;
+  stages?: string[];
+  teaching_languages?: string[];
+  is_public_visible?: boolean;
+  subject_ids?: string[];
+  curriculum_ids?: string[];
+  // Parent
+  preferred_channel?: "whatsapp" | "email" | "both";
+  // Student
+  grade_level?: string | null;
+  birth_date?: string | null;
+  curriculum_id?: string | null;
+}
+
+export function getAdminPlatformUser(
+  guard: "agent" | "teacher" | "student" | "parent",
+  id: string,
+): Promise<AdminPlatformUserDetail> {
+  return apiFetch<AdminPlatformUserDetail>(
+    `/admin/users/${encodeURIComponent(guard)}/${encodeURIComponent(id)}`,
+    { cache: "no-store" },
+  );
+}
+
+export function updateAdminPlatformUser(
+  guard: "agent" | "teacher" | "student" | "parent",
+  id: string,
+  payload: UpdatePlatformUserPayload,
+): Promise<AdminPlatformUserDetail> {
+  return apiFetch<AdminPlatformUserDetail>(
+    `/admin/users/${encodeURIComponent(guard)}/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export interface AdminUploadedImage {

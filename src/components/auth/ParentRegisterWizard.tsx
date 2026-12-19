@@ -113,6 +113,7 @@ export function ParentRegisterWizard() {
         password,
         preferred_channel: preferredChannel,
         student_code: studentCode.trim() || null,
+        referral_code: teacherRef || null,
         account_settings: teacherRef
           ? { pending_teacher_ref: teacherRef }
           : undefined,

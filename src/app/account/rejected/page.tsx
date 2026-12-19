@@ -130,7 +130,7 @@ function AccountRejectedContent() {
             {/* Clean Footer Action Row */}
             <div className="mt-5 flex items-center justify-center gap-4 text-[13.5px]">
               <a
-                href="https://wa.me/201000000000"
+                href="https://wa.me/201277738972"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF6F2] px-3 py-1.5 font-semibold text-[#14532D] transition-colors hover:bg-[#E3F0EA]"

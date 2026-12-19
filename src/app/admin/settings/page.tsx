@@ -87,7 +87,7 @@ export default function AdminSettingsPage() {
   const [recentLogs, setRecentLogs] = useState<AuditLogItem[]>([]);
 
   // Card 1 General & Security Form
-  const [supportWhatsapp, setSupportWhatsapp] = useState("+20 10 0000 0000");
+  const [supportWhatsapp, setSupportWhatsapp] = useState("+20 12 7773 8972");
   const [supportEmail, setSupportEmail] = useState("support@makanedu.com");
   const [lockoutDuration, setLockoutDuration] = useState("15");
   const [resetLinkExpiry, setResetLinkExpiry] = useState("30");

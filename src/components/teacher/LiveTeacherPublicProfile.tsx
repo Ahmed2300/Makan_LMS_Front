@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getDirectoryTeacher } from "@/lib/api/teachers";
+import { ApiError } from "@/lib/api/client";
 import type { TeacherProfile } from "@/lib/api/types";
 import { getTeacherDefaultVisual } from "@/lib/teacherVisuals";
 import {
@@ -86,6 +87,7 @@ export function LiveTeacherPublicProfile({ id }: { id: string }) {
   const [priceHidden, setPriceHidden] = useState(true);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [restrictedMsg, setRestrictedMsg] = useState<string | null>(null);
 
   useEffect(() => {
     getDirectoryTeacher(id)
@@ -93,7 +95,20 @@ export function LiveTeacherPublicProfile({ id }: { id: string }) {
         setPriceHidden(Boolean(res.price_hidden_for_visitor));
         setTeacher(mapToPublicData(res));
       })
-      .catch(() => setNotFound(true))
+      .catch((err: unknown) => {
+        if (
+          err instanceof ApiError &&
+          err.status === 403 &&
+          err.errorCode === "SUBJECT_EXCLUSIVE_RESTRICTED"
+        ) {
+          setRestrictedMsg(
+            err.message ||
+              "هذا المدرس غير متاح ضمن دليل المواد المرتبطة بحسابك الحالي.",
+          );
+          return;
+        }
+        setNotFound(true);
+      })
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -104,6 +119,27 @@ export function LiveTeacherPublicProfile({ id }: { id: string }) {
         className="flex min-h-screen items-center justify-center bg-[#F9F7F7] p-8 text-sm text-[#52657A]"
       >
         جاري تحميل ملف المدرس...
+      </div>
+    );
+  }
+
+  if (restrictedMsg) {
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-screen flex-col items-center justify-center bg-[#F9F7F7] p-8 text-center text-[#112D4E]"
+      >
+        <h1 className="text-xl font-bold">هذا المدرس غير متاح لحسابك</h1>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#52657A]">
+          {restrictedMsg} يمكنك تصفح مدرّسين آخرين في المواد الأخرى من دليل
+          المدرسين.
+        </p>
+        <Link
+          href="/teachers"
+          className="mt-5 rounded-full bg-[#112D4E] px-6 py-2.5 text-xs font-bold text-white"
+        >
+          العودة إلى دليل المدرسين
+        </Link>
       </div>
     );
   }

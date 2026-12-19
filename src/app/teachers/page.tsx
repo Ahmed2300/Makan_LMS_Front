@@ -41,6 +41,7 @@ interface DirectoryTeacher {
   ctaMessageLabel: string;
   priceText?: string | null;
   introVideoUrl?: string | null;
+  isAssignedTeacher?: boolean;
 }
 
 function mapTeacherToDirectory(t: TeacherProfile): DirectoryTeacher {
@@ -86,6 +87,7 @@ function mapTeacherToDirectory(t: TeacherProfile): DirectoryTeacher {
       t.gender === "female" ? "إرسال رسالة للمعلمة" : "إرسال رسالة للمعلم",
     priceText,
     introVideoUrl: t.intro_video?.url ?? null,
+    isAssignedTeacher: Boolean(t.is_assigned_teacher),
   };
 }
 
@@ -698,6 +700,11 @@ export default function TeachersDirectoryPage() {
                               <path d="M20 6 9 17l-5-5" />
                             </svg>
                           </span>
+                          {teacher.isAssignedTeacher && (
+                            <span className="inline-flex items-center rounded-full bg-[#EAF7F0] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
+                              مدرّس مرتبط بحسابك
+                            </span>
+                          )}
                         </div>
 
                         <div

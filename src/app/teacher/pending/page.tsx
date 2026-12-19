@@ -48,7 +48,7 @@ export default function TeacherPendingPage() {
             </p>
 
             <a
-              href="https://wa.me/201000000000"
+              href="https://wa.me/201277738972"
               target="_blank"
               rel="noreferrer"
               className="mt-6 inline-flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full border border-[#15803D]/[0.18] bg-[#EEF6F2] px-6 text-[15px] font-semibold text-[#14532D] transition hover:bg-[#E3F0EA]"

@@ -23,20 +23,47 @@ function formatAuditActionLabel(log: AuditLogItem): string {
     "admin.profile.password_updated": "تحديث كلمة المرور",
     "admin.profile.avatar_updated": "تحديث الصورة الشخصية",
     "admin.profile.cover_updated": "تحديث صورة الغلاف",
+    "admin.user.created": "إضافة مستخدم جديد",
+    "admin.user.updated": "تعديل بيانات مستخدم",
+    "admin.created": "إضافة مدير نظام جديد",
+    "admin.password_reset_by_admin": "إعادة تعيين كلمة مرور مدير نظام",
+    "admin.roles.synced": "تعديل صلاحيات مدير نظام",
+    "admin.settings.updated": "تحديث إعدادات المنصة",
+    "settings.updated": "تحديث إعدادات المنصة",
+    "account.logout": "تسجيل الخروج من الحساب",
+    "account.login": "تسجيل الدخول إلى الحساب",
+    "auth.login": "تسجيل الدخول إلى الحساب",
+    "auth.login.success": "تسجيل الدخول إلى الحساب",
+    "auth.login.failed": "محاولة دخول غير صحيحة",
+    "account.password_updated": "تحديث كلمة مرور الحساب",
+    "account.password_reset_by_admin": "إعادة تعيين كلمة مرور مستخدم",
+    "account.suspended": "تعطيل حساب مستخدم",
+    "account.activated": "إعادة تفعيل حساب مستخدم",
+    "account.rejected": "رفض حساب مستخدم",
+    "account.soft_deleted": "حذف مؤقت لحساب مستخدم",
+    "account.deleted": "حذف مؤقت لحساب مستخدم",
     "agent.approved": "اعتماد حساب وكيل",
     "agent.rejected": "رفض طلب وكيل",
     "teacher.approved": "اعتماد ملف مدرس",
     "teacher.rejected": "رفض ملف مدرس",
     "user.suspended": "تعطيل حساب مستخدم",
     "user.activated": "إعادة تفعيل حساب مستخدم",
-    "admin.created": "إضافة مشرف جديد",
-    "settings.updated": "تحديث إعدادات المنصة",
   };
 
-  if (map[log.action]) {
-    return map[log.action];
+  const key = log.action.toLowerCase();
+  if (map[key]) {
+    return map[key];
   }
-  return log.action.replace(/\./g, " · ");
+  if (key.includes("logout")) return "تسجيل الخروج من الحساب";
+  if (key.includes("login")) return "تسجيل الدخول إلى الحساب";
+  if (key.includes("password")) return "تحديث كلمة المرور";
+  if (key.includes("user.updated")) return "تعديل بيانات مستخدم";
+  if (key.includes("user.created")) return "إضافة مستخدم جديد";
+  if (key.includes("suspend")) return "تعطيل حساب";
+  if (key.includes("activat") || key.includes("approv")) return "تفعيل / اعتماد حساب";
+  if (key.includes("reject")) return "رفض طلب";
+  if (key.includes("delete")) return "حذف مؤقت";
+  return "إجراء إداري";
 }
 
 export default function AdminProfilePage() {
